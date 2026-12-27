@@ -1,0 +1,372 @@
+// Road-relative dynamics. s is cumulative distance around the centreline;
+// x, lateral speed, yaw and bend curvature are positive to the driver's right.
+export const specs = [
+  { name: 'Vesper GT', top: 314, accel: 2.9, grip: 92, launch: 11.7 },
+  { name: 'Strada RS', top: 300, accel: 3.1, grip: 98, launch: 10.9 },
+  { name: 'Apex R',    top: 328, accel: 2.7, grip: 88, launch: 12.2 }
+]
+
+const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n))
+const unit = n => clamp(n, 0, 1)
+const mix = (a, b, t) => a + (b-a)*t
+const approach = (n, target, step) => n + clamp(target-n, -step, step)
+const edge = 5.15
+const gearLimits = [0, .205, .325, .455, .59, .733, .877, 1.03]
+
+// From pole to seventh. Heterogeneous cars, preferred lines, risk and launch timing.
+const drivers = [
+  ['Vega', 2, .98, -1.8, .24], ['Ito', 1, .95, 1.5, .19],
+  ['Costa', 0, 1, -.7, .28], ['Chen', 2, .93, 2.6, .39],
+  ['Rossi', 1, .91, -2.9, .31], ['Park', 0, .96, 1.1, .42],
+  ['Nova', 2, .90, -1.4, .52]
+]
+
+function createCar(id, grid, model, difficulty) {
+  const [name, , pace, line, reaction] = drivers[grid] ?? ['YOU', 0, 1, 0, 0]
+  const spec = specs[model]
+  const x = grid%2 ? 2 : -2
+  return {
+    id, model, name, spec, s: -4 - grid*4.2, x, v: 0, vx: 0, rank: grid+1,
+    lap: 1, lapStart: 0, lapTimes: [], finishTime: null,
+    gear: 1, rpm: 960, shift: 0, heading: 0, steer: 0, brake: 0, throttle: 0,
+    boost: .46, boosting: false, slipstream: 0, drift: 0, skid: 0, impact: 0,
+    grip: .34*spec.grip, top: spec.top/3.6, wall: 0,
+    line, targetX: x, pace, reaction: reaction * [.6, .45, .3][difficulty],
+    nextPlan: 0, input: {throttle:0, brake:0, steer:0, drift:false, boost:false}
+  }
+}
+
+// Sample a periodic profile once, then integrate backwards from each apex to
+// find the latest feasible braking point. The second pass covers the wrap.
+class Road {
+  constructor(track) {
+    const n = this.n = Math.ceil(track.length/3)
+    this.step = track.length/n
+    this.bend = new Float32Array(n)
+    this.hill = new Float32Array(n)
+    for (let i=0; i<n; i++) {
+      const s = i*this.step
+      this.bend[i] = track.curve(s)
+      this.hill[i] = track.slope(s)
+    }
+  }
+  wrap(i) {
+    return (i%this.n + this.n)%this.n
+  }
+  at(values, s) {
+    const pos = s/this.step
+    const i = Math.floor(pos)
+    const j = this.wrap(i)
+    return mix(values[j], values[(j+1)%this.n], pos-i)
+  }
+  speeds(lateral, decel, top) {
+    const curve = new Float32Array(this.n)
+    let v = top
+    for (let i=2*this.n-1; i>=0; i--) {
+      const j = i%this.n
+      v = Math.min(top, Math.sqrt(lateral/Math.max(.00001, Math.abs(this.bend[j]))),
+        Math.sqrt(v*v + 2*this.step*(decel + 9.81*this.hill[j])))
+      curve[j] = v
+    }
+    return curve
+  }
+}
+
+export class Race {
+  constructor(track, carIndex=0, difficulty=1, laps=1) {
+    this.track = track
+    this.difficulty = difficulty
+    this.laps = laps
+    this.time = 0
+    this.finished = false
+    this.road = new Road(track)
+    this.player = createCar(0, 7, carIndex, difficulty)
+    this.cars = [this.player, ...drivers.map((d,i) => createCar(i+1,i,d[1],difficulty))]
+    this.order = this.cars.slice()
+    for (const car of this.cars.slice(1)) {
+      const skill = car.pace * [.805, .84, .95][difficulty]
+      car.plan = this.road.speeds(car.grip * skill*skill, 16*skill, car.top*skill)
+    }
+    this.order.sort(byProgress)
+  }
+
+  // Loop-aware bumper gaps for traffic. Ranking always uses unwrapped s.
+  gap(car, other) {
+    const ds = other.s - car.s
+    return ds - this.track.length*Math.round(ds/this.track.length)
+  }
+
+  // Show the upcoming most urgent corner and its recommended entry speed.
+  advice() {
+    const p = this.player
+    const r = this.road
+    let speed = p.top, distance = 0, direction = 0, urgency = p.top*p.top
+    const view = clamp(3.8*p.v, 95, 270)
+    for (let d=0; d<view; d+=r.step) {
+      const k = r.at(r.bend, p.s+d)
+      const v2 = p.grip * .83/Math.max(.00001, Math.abs(k))
+      const score = v2+2*12*d
+      if (score < urgency) {
+        urgency = score
+        speed = Math.sqrt(v2)
+        direction = Math.sign(k)
+        distance = d
+      }
+    }
+    return { speed: Math.round(speed*3.6), direction, distance: Math.round(distance) }
+  }
+
+  resetPlayer() {
+    if (this.finished) return
+    const p = this.player
+    // Pick a clear slot on the same cross-section, without gaining distance.
+    for (const x of [0, -2.4, 2.4, -4.8, 4.8]) {
+      if (this.cars.some(c => c!==p && c.finishTime===null &&
+        Math.abs(this.gap(p,c))<5.3 && Math.abs(c.x-x)<2.2)) continue
+      p.x = x
+      break
+    }
+    p.v = Math.min(8, p.v)
+    p.vx = p.heading = p.impact = p.steer = p.drift = p.skid = p.wall = 0
+    p.boosting = false
+    p.gear = 1
+    p.shift = p.brake = p.throttle = p.slipstream = 0
+    p.rpm = 960 + p.v/p.top/gearLimits[1]*6920
+  }
+
+  // Commit to a passing line for a short time. Penalise both current and
+  // projected occupancy so two drivers don't dive into the same gap.
+  chooseLine(c) {
+    const r = this.road
+    const bend = r.at(r.bend,c.s+Math.max(10, c.v*.55))
+    const ideal = clamp(c.line*.68 + clamp(bend*170,-2.8,2.8),-3.9,3.9)
+    let best = Infinity, line = c.targetX
+    for (let j=-4; j<=4; j++) {
+      const x = j*1.06
+      let cost = Math.abs(x-ideal) + .34*Math.abs(x-c.x) + .35*Math.abs(x-c.targetX)
+      for (const other of this.cars) {
+        if (c===other || other.finishTime!==null) continue
+        const gap = this.gap(c,other)
+        if (gap < -10 || gap > 36) continue
+        const future = gap + (other.v-c.v)*1.15
+        const separation = Math.min(Math.abs(x-other.x), Math.abs(x-other.x-other.vx*.38))
+        if (separation < 2.7) {
+          const penalty = 1 + (2.7-separation)*2
+          if (Math.abs(gap)<6 || Math.abs(future)<6 || future*gap<0) cost += penalty*7
+          else if (gap>0 && future<22 && other.v<c.v+2) cost += penalty*(22-future)/9
+        }
+        if (Math.abs(gap)<6 && (c.x-other.x)*(x-other.x)<0) cost += 80
+      }
+      if (cost<best) { best=cost; line=x }
+    }
+    c.targetX = line
+    c.nextPlan = this.time+.18+.023*c.id
+  }
+
+  driveAI(c, bend) {
+    const cmd = c.input
+    if (this.time<c.reaction) return cmd
+    const r = this.road
+    if (this.time>=c.nextPlan) this.chooseLine(c)
+    const push = this.difficulty
+    // The field can use its remaining safety margin when chasing a leader.
+    const chase = unit((this.order[0].s-c.s-12)/90)
+    const risk = 1 + .045*chase + .012*Math.sin(c.s*.012+c.id*23)
+    let target = r.at(c.plan,c.s+c.v*.2)*risk
+    let blocked = false
+    for (const other of this.cars) {
+      if (other===c || other.finishTime!==null) continue
+      const ds = this.gap(c,other)
+      if (ds<=0 || ds>35) continue
+      const dx = c.x-other.x
+      if (Math.abs(dx)<2.15 && Math.abs(dx+(c.vx-other.vx)*.28)<2.45) {
+        target = Math.min(target, other.v+(ds-6.4)*1.34)
+        blocked ||= ds < 16
+      }
+    }
+    const lateral = clamp((c.targetX-c.x)*1.85,-4.25,4.25)
+    const turn = bend*c.v*c.v / (1-bend*c.x)
+    const excess = turn - clamp(turn,-.63*c.grip,.63*c.grip)
+    cmd.steer = clamp((4.6*lateral+excess)/(.88*c.grip),-1,1)
+    cmd.throttle = unit((target-c.v+1)*.68) *
+      clamp((.84+.69*(c.pace-.88))*[.83, .94, 1.04][push]+.06*chase,0,1)
+    cmd.brake = unit((c.v-target)*.43)
+    if (cmd.brake>0) cmd.throttle = 0
+    if (this.time<2.1) {
+      cmd.throttle = 1
+      cmd.brake = 0
+    }
+    cmd.boost = push>0 && !blocked && c.v>21 && target-c.v>5 &&
+      c.boost > (c.boosting ? .02 : .38) && r.at(c.plan,c.s+70)>c.v+4
+    return cmd
+  }
+
+  draft(c, dt) {
+    let strength = 0
+    for (const other of this.cars) {
+      if (other===c || other.finishTime!==null || other.v<12) continue
+      const ds = this.gap(c,other)
+      if (ds<4 || ds>45) continue
+      strength = Math.max(strength, unit((45-ds)/28)*unit(1.32-Math.abs(c.x-other.x)*.51))
+    }
+    c.slipstream = approach(c.slipstream, strength*unit((c.v-10)/13), dt*3.2)
+  }
+
+  integrate(c, cmd, dt, bend, slope) {
+    const brake = unit(cmd.brake || 0)
+    const steer = clamp(cmd.steer || 0,-1,1)
+    const throttle = brake>.2 ? 0 : unit(cmd.throttle || 0)
+    c.throttle = approach(c.throttle,throttle,dt*10)
+    c.steer = approach(c.steer,steer,dt*(steer===0 || steer*c.steer<0 ? 8.5 : 4.15))
+    const hand = cmd.drift && c.v>8
+    const slide = hand ? unit((c.v-8)/16)*clamp(c.steer*1.7 + bend*18,-1,1) : 0
+    c.drift = approach(c.drift,slide*.39,dt*(hand?1.25:.92))
+    c.brake = hand ? Math.max(.65,brake) : brake
+    c.impact = Math.max(0,c.impact-3.5*dt)
+    c.wall = Math.max(0,c.wall-dt)
+    c.boosting = !!cmd.boost && c.v>5 && c.wall<.1 && brake<.05 && !hand && c.boost>(c.boosting?0:.06)
+    c.boost = unit(c.boost+dt*(c.boosting ? -.222 : .011+.151*c.slipstream+.31*Math.abs(c.drift)))
+    const v = c.v, ratio = v/c.top
+    const gear = c.gear
+    if (gear<7 && ratio>gearLimits[gear]*.97) c.gear++
+    if (gear>1 && ratio<gearLimits[gear-1]*.87) c.gear--
+    c.shift = gear!==c.gear ? .075 : Math.max(0,c.shift-dt)
+    c.rpm = approach(c.rpm, clamp(960 + ratio/gearLimits[c.gear]*6920 + c.throttle*495,960,8200), dt*17000)
+
+    // Model power fall-off, gear cuts, drafting, grade and tyre drag.
+    const power = c.spec.launch*(1-ratio*.68-ratio*ratio*.32)
+    let dv = power*c.throttle*unit(1-c.wall)*(c.shift>0 ? .25 : 1) - 18.8*brake - 9.81*slope
+    dv -= 11*unit((v*v*Math.abs(bend)/c.grip-.91)*3)
+    dv += 1.64*c.slipstream + (c.boosting ? 8.5 : 0)
+    dv -= (1-c.throttle)*(2.6+ratio*2.5) + Math.abs(c.drift)*3.5 + (hand?7.3:0)
+    if (ratio>1 && !c.boosting) dv-= (ratio-1)*42
+    c.v = clamp(v+dv*dt, 0, c.top*1.14)
+
+    // Heading stabilisation follows the road only while the automatic rack
+    // has authority left. Tighter corners need braking and deliberate turn-in.
+    // The constraint acts on acceleration, never on the player's lane choice.
+    const radiusScale = Math.max(.6,1-bend*c.x)
+    const arc = v*v*bend/radiusScale
+    const grip = c.grip*(1+Math.abs(c.drift)*.35)
+    const assist = clamp(arc,-c.grip*.63,c.grip*.63)
+    const request = assist + c.steer*c.grip*.88 - c.vx*4.6
+    const force = clamp(request, -grip,grip)
+    const lateralLimit = Math.min(10,v*.41)
+    c.vx = clamp(c.vx + (force-arc)*dt, -lateralLimit, lateralLimit)
+    c.x += c.vx*dt
+    c.s += Math.sqrt(Math.max(0,v*v-c.vx*c.vx))*dt/radiusScale
+    c.skid = unit(Math.max(Math.abs(c.drift)*2.7,(Math.abs(force)/grip-.83)*5,brake*.58)*unit(v/16))
+    c.heading = approach(c.heading,Math.atan2(c.vx,Math.max(5,v))+c.drift,dt*2.2)
+    this.boundary(c)
+  }
+
+  boundary(c) {
+    const limit = edge-Math.abs(Math.sin(c.heading))*1.52
+    if (Math.abs(c.x)<=limit) return
+    const side = Math.sign(c.x)
+    c.x = side*limit
+    if (side*c.vx<=0) return
+    const force = unit(.24+Math.abs(c.vx)*.08)
+    if (!c.wall) {
+      c.v *= 1-.64*force
+      c.impact = Math.max(c.impact,force)
+      c.wall = 1.75*force
+    }
+    c.vx = -side*(.48+force*2.3)
+    c.drift *= .25
+  }
+
+  // Rounded bumpers, equal mass impulse and positional correction. Separating
+  // velocities only get positional correction, so contacts cannot add energy.
+  contact(a,b) {
+    const gap = this.gap(a,b)
+    if (Math.abs(gap)>5.1) return
+    const dx = b.x-a.x
+    const width = 1.99 + .85*(Math.abs(a.heading)+Math.abs(b.heading))
+    if (Math.abs(dx)>=width) return
+    const length = 4.68
+    const overlapX = width-Math.abs(dx), overlapS = length-Math.abs(gap)
+    if (overlapS<=0) return
+    const radius = .49
+    let nx = 0, ns = 0, depth
+    if (overlapX<radius && overlapS<radius) {
+      nx = Math.sign(dx)*(radius-overlapX)
+      ns = Math.sign(gap)*(radius-overlapS)
+      const d = Math.hypot(nx,ns)
+      if (d>=radius) return
+      depth = radius-d
+      nx/=d
+      ns/=d
+    } else if (overlapS<overlapX) {
+      ns = Math.sign(gap)||1
+      depth = overlapS
+    } else {
+      nx = Math.sign(dx)||1
+      depth = overlapX
+    }
+    a.s-=ns*depth*.5
+    b.s+=ns*depth*.5
+    a.x-=nx*depth*.5
+    b.x+=nx*depth*.5
+    this.boundary(a)
+    this.boundary(b)
+    const approachSpeed = (a.vx-b.vx)*nx + (a.v-b.v)*ns
+    if (approachSpeed<=0) return
+    const impulse = approachSpeed*.56
+    a.vx-=nx*impulse
+    b.vx+=nx*impulse
+    a.v = Math.max(0,a.v-ns*impulse)
+    b.v = Math.max(0,b.v+ns*impulse)
+    const hit = unit(approachSpeed/13)
+    a.impact = Math.max(a.impact,hit)
+    b.impact = Math.max(b.impact,hit)
+  }
+
+  step(dt, input={}) {
+    if (this.finished) return
+    const r = this.road
+    for (const c of this.cars) {
+      c.prevS = c.s
+      if (c.finishTime!==null) {
+        c.s+=c.v*dt
+        continue
+      }
+      const bend = r.at(r.bend,c.s)
+      this.draft(c,dt)
+      const cmd = c===this.player ? input : this.driveAI(c,bend)
+      this.integrate(c,cmd,dt,bend,r.at(r.hill,c.s))
+    }
+    for (let pass=0; pass<2; pass++) {
+      for (let i=0; i<this.cars.length; i++) {
+        const a = this.cars[i]
+        if (a.finishTime!==null) continue
+        for (let j=i+1; j<this.cars.length; j++) {
+          const b = this.cars[j]
+          if (b.finishTime===null) this.contact(a,b)
+        }
+      }
+    }
+    for (const c of this.cars) {
+      const line = this.track.length*c.lap
+      if (c.finishTime!==null || c.s<line) continue
+      const crossing = this.time+dt*unit((line-c.prevS)/(c.s-c.prevS))
+      c.lapTimes.push(crossing-c.lapStart)
+      if (c.lap===this.laps) c.finishTime=crossing
+      else { c.lap++; c.lapStart=crossing }
+    }
+    this.order.sort(byProgress)
+    for (let i=0; i<this.order.length; i++) this.order[i].rank = i+1
+    this.time+=dt
+    if (this.player.finishTime!==null) {
+      this.time = this.player.finishTime
+      this.finished = true
+    }
+  }
+}
+
+function byProgress(a,b) {
+  if (a.finishTime!==null || b.finishTime!==null) {
+    return (a.finishTime ?? Infinity)-(b.finishTime ?? Infinity)
+  }
+  return b.s-a.s
+}

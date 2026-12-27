@@ -1,0 +1,23 @@
+{
+  "name": "mistline-web",
+  "version": "1.0.0",
+  "description": "Mistline 3D circuit racing, playable in a single offline HTML file",
+  "main": "src/main.js",
+  "scripts": {
+    "test": "node tools/test-race.mjs",
+    "build": "node tools/build.mjs",
+    "check-ui": "node tools/check-ui.mjs",
+    "check-lap": "node tools/run-lap.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "UNLICENSED",
+  "type": "module",
+  "dependencies": {
+    "@fontsource/barlow": "^6.0.1",
+    "@fontsource/barlow-condensed": "^6.0.1",
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.66.1",
+    "three": "^0.180.0"
+  }
+}

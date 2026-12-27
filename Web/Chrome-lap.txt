@@ -1,0 +1,57 @@
+Ready ms 592
+state,time,km/h,rank,fps race 00:04.475 156 7 60.47
+state,time,km/h,rank,fps race 00:09.042 222 2 60
+state,time,km/h,rank,fps race 00:13.608 255 1 60
+state,time,km/h,rank,fps race 00:18.208 282 1 59.98
+state,time,km/h,rank,fps race 00:22.792 157 1 60.02
+state,time,km/h,rank,fps race 00:27.358 111 1 59.98
+state,time,km/h,rank,fps race 00:31.942 71 2 60
+state,time,km/h,rank,fps race 00:36.508 161 4 59.96
+state,time,km/h,rank,fps race 00:41.092 132 6 60
+state,time,km/h,rank,fps race 00:45.675 204 5 60.09
+state,time,km/h,rank,fps race 00:50.242 172 5 60.02
+state,time,km/h,rank,fps race 00:54.808 150 5 59.99
+state,time,km/h,rank,fps race 00:59.375 61 5 59.96
+state,time,km/h,rank,fps race 01:03.942 175 7 60.02
+state,time,km/h,rank,fps race 01:08.508 111 7 59.99
+state,time,km/h,rank,fps race 01:13.075 204 7 60.03
+state,time,km/h,rank,fps race 01:17.642 148 7 59.98
+state,time,km/h,rank,fps race 01:22.208 137 7 60.01
+state,time,km/h,rank,fps race 01:26.775 180 7 59.96
+state,time,km/h,rank,fps race 01:31.358 208 7 59.98
+state,time,km/h,rank,fps race 01:35.925 99 7 59.99
+state,time,km/h,rank,fps race 01:40.508 156 7 60.02
+state,time,km/h,rank,fps race 01:45.075 157 7 60.02
+state,time,km/h,rank,fps race 01:49.642 103 8 59.96
+state,time,km/h,rank,fps race 01:54.208 212 8 60.05
+state,time,km/h,rank,fps race 01:58.775 140 8 59.99
+state,time,km/h,rank,fps race 02:03.342 181 7 60.04
+state,time,km/h,rank,fps race 02:07.908 154 8 59.98
+state,time,km/h,rank,fps race 02:12.475 238 7 60
+state,time,km/h,rank,fps race 02:17.042 149 8 60.04
+state,time,km/h,rank,fps finish 02:19.193 196 8 59.57
+Average sample fps 59.981818181818184 min 59.57 max 60.47
+完赛 · 第 8 名
+02:19.193
+
+刷新个人最佳　·　最快圈　02:19.193
+
+1　COSTA
+02:10.625
+2　ITO
+02:11.565
+3　VEGA
+02:11.782
+4　PARK
+02:11.877
+5　ROSSI
+02:14.110
+6　CHEN
+02:14.686
+7　NOVA
+02:18.265
+8　你
+02:19.193
+再赛一场
+返回选车
+PASS - finish & personal best persistence, no browser errors.

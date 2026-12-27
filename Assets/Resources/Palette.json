@@ -1,0 +1,452 @@
+{
+ "items": [
+  {
+   "id": "Build_IronCharcoal",
+   "color": "36383a",
+   "metal": 0.53,
+   "rough": 0.38,
+   "lit": 0
+  },
+  {
+   "id": "Build_IronBronze",
+   "color": "887468",
+   "metal": 0.65,
+   "rough": 0.47,
+   "lit": 0
+  },
+  {
+   "id": "Build_IronRim",
+   "color": "af8d69",
+   "metal": 0.58,
+   "rough": 0.43,
+   "lit": 0
+  },
+  {
+   "id": "Build_Ivory",
+   "color": "e5dfcf",
+   "metal": 0,
+   "rough": 0.64,
+   "lit": 0
+  },
+  {
+   "id": "Build_Cream",
+   "color": "d7c9b0",
+   "metal": 0,
+   "rough": 0.64,
+   "lit": 0
+  },
+  {
+   "id": "Build_Plaster",
+   "color": "c1b299",
+   "metal": 0,
+   "rough": 0.64,
+   "lit": 0
+  },
+  {
+   "id": "Build_Sandstone",
+   "color": "b5a78d",
+   "metal": 0,
+   "rough": 0.64,
+   "lit": 0
+  },
+  {
+   "id": "Build_Relief",
+   "color": "988a72",
+   "metal": 0,
+   "rough": 0.64,
+   "lit": 0
+  },
+  {
+   "id": "Build_Marble",
+   "color": "788086",
+   "metal": 0,
+   "rough": 0.64,
+   "lit": 0
+  },
+  {
+   "id": "Build_Slate",
+   "color": "545b64",
+   "metal": 0,
+   "rough": 0.64,
+   "lit": 0
+  },
+  {
+   "id": "Build_GlassAzure",
+   "color": "4b6575",
+   "metal": 0.51,
+   "rough": 0.14,
+   "lit": 0
+  },
+  {
+   "id": "Build_GlassSmoke",
+   "color": "273943",
+   "metal": 0.44,
+   "rough": 0.19,
+   "lit": 0
+  },
+  {
+   "id": "Build_LitBrass",
+   "color": "ffca82",
+   "metal": 0.1,
+   "rough": 0.36,
+   "lit": 1.1
+  },
+  {
+   "id": "Build_LitAmber",
+   "color": "ffe0a6",
+   "metal": 0.1,
+   "rough": 0.24,
+   "lit": 3.2
+  },
+  {
+   "id": "Build_IronGold",
+   "color": "e2b167",
+   "metal": 0.48,
+   "rough": 0.36,
+   "lit": 0
+  },
+  {
+   "id": "Build_Holly",
+   "color": "435634",
+   "metal": 0,
+   "rough": 0.64,
+   "lit": 0
+  },
+  {
+   "id": "Build_Olive",
+   "color": "778245",
+   "metal": 0,
+   "rough": 0.64,
+   "lit": 0
+  },
+  {
+   "id": "Build_Sage",
+   "color": "9c9c5e",
+   "metal": 0,
+   "rough": 0.64,
+   "lit": 0
+  },
+  {
+   "id": "Build_Terracotta",
+   "color": "b06849",
+   "metal": 0,
+   "rough": 0.64,
+   "lit": 0
+  },
+  {
+   "id": "Build_Chestnut",
+   "color": "94603e",
+   "metal": 0,
+   "rough": 0.64,
+   "lit": 0
+  },
+  {
+   "id": "Build_Oak",
+   "color": "63412c",
+   "metal": 0,
+   "rough": 0.64,
+   "lit": 0
+  },
+  {
+   "id": "Build_Bark",
+   "color": "442f20",
+   "metal": 0,
+   "rough": 0.64,
+   "lit": 0
+  },
+  {
+   "id": "Build_Rush",
+   "color": "b78e51",
+   "metal": 0,
+   "rough": 0.64,
+   "lit": 0
+  },
+  {
+   "id": "Build_Reeds",
+   "color": "947049",
+   "metal": 0,
+   "rough": 0.64,
+   "lit": 0
+  },
+  {
+   "id": "Build_Straw",
+   "color": "cfad69",
+   "metal": 0,
+   "rough": 0.64,
+   "lit": 0
+  },
+  {
+   "id": "Build_Jade",
+   "color": "1c504a",
+   "metal": 0,
+   "rough": 0.64,
+   "lit": 0
+  },
+  {
+   "id": "Build_Crimson",
+   "color": "8d2726",
+   "metal": 0,
+   "rough": 0.64,
+   "lit": 0
+  },
+  {
+   "id": "Build_Navy",
+   "color": "263652",
+   "metal": 0,
+   "rough": 0.64,
+   "lit": 0
+  },
+  {
+   "id": "Build_Verdigris",
+   "color": "6d8582",
+   "metal": 0,
+   "rough": 0.64,
+   "lit": 0
+  },
+  {
+   "id": "Car_Paint",
+   "color": "f3551d",
+   "metal": 0.44,
+   "rough": 0.22,
+   "lit": 0
+  },
+  {
+   "id": "Car_Glass",
+   "color": "212d38",
+   "metal": 0.18,
+   "rough": 0.075,
+   "lit": 0
+  },
+  {
+   "id": "Car_Carbon",
+   "color": "282932",
+   "metal": 0.48,
+   "rough": 0.235,
+   "lit": 0
+  },
+  {
+   "id": "Car_Grille",
+   "color": "0b0c10",
+   "metal": 0.13,
+   "rough": 0.53,
+   "lit": 0
+  },
+  {
+   "id": "Car_Rubber",
+   "color": "26272b",
+   "metal": 0,
+   "rough": 0.53,
+   "lit": 0
+  },
+  {
+   "id": "Car_Alloy",
+   "color": "51545b",
+   "metal": 0.82,
+   "rough": 0.215,
+   "lit": 0
+  },
+  {
+   "id": "Car_Steel",
+   "color": "77767a",
+   "metal": 0.81,
+   "rough": 0.33,
+   "lit": 0
+  },
+  {
+   "id": "Car_Chrome",
+   "color": "d9dce2",
+   "metal": 0.94,
+   "rough": 0.145,
+   "lit": 0
+  },
+  {
+   "id": "Car_Brake",
+   "color": "db2110",
+   "metal": 0.33,
+   "rough": 0.285,
+   "lit": 0
+  },
+  {
+   "id": "Car_Interior",
+   "color": "14161b",
+   "metal": 0,
+   "rough": 0.66,
+   "lit": 0
+  },
+  {
+   "id": "Car_Leather",
+   "color": "3b3d43",
+   "metal": 0,
+   "rough": 0.44,
+   "lit": 0
+  },
+  {
+   "id": "Car_LED",
+   "color": "e1f6ff",
+   "metal": 0.18,
+   "rough": 0.16,
+   "lit": 4.8
+  },
+  {
+   "id": "Car_Tail",
+   "color": "ff130b",
+   "metal": 0.17,
+   "rough": 0.16,
+   "lit": 3.1
+  },
+  {
+   "id": "Car_Stop",
+   "color": "990808",
+   "metal": 0.13,
+   "rough": 0.17,
+   "lit": 0.35
+  },
+  {
+   "id": "Car_Amber",
+   "color": "ff9b13",
+   "metal": 0.17,
+   "rough": 0.15,
+   "lit": 1.4
+  },
+  {
+   "id": "Car_Plate",
+   "color": "dfe3e1",
+   "metal": 0.12,
+   "rough": 0.36,
+   "lit": 0
+  },
+  {
+   "id": "Car_Studio",
+   "color": "434449",
+   "metal": 0.09,
+   "rough": 0.344,
+   "lit": 0
+  },
+  {
+   "id": "Hills",
+   "color": "849256",
+   "metal": 0,
+   "rough": 0.85,
+   "lit": 0
+  },
+  {
+   "id": "Peaks",
+   "color": "929487",
+   "metal": 0,
+   "rough": 0.85,
+   "lit": 0
+  },
+  {
+   "id": "Lake",
+   "color": "234851",
+   "metal": 0.34,
+   "rough": 0.09,
+   "lit": 0
+  },
+  {
+   "id": "Road",
+   "color": "545359",
+   "metal": 0.01,
+   "rough": 0.6,
+   "lit": 0
+  },
+  {
+   "id": "Gravel",
+   "color": "767674",
+   "metal": 0,
+   "rough": 0.9,
+   "lit": 0
+  },
+  {
+   "id": "Pavers",
+   "color": "bebcb3",
+   "metal": 0,
+   "rough": 0.69,
+   "lit": 0
+  },
+  {
+   "id": "Kerb",
+   "color": "b2aea1",
+   "metal": 0,
+   "rough": 0.7,
+   "lit": 0
+  },
+  {
+   "id": "Stripe",
+   "color": "ece8dd",
+   "metal": 0,
+   "rough": 0.5,
+   "lit": 0
+  },
+  {
+   "id": "Yellow",
+   "color": "f9b54d",
+   "metal": 0,
+   "rough": 0.54,
+   "lit": 0
+  },
+  {
+   "id": "Ivory",
+   "color": "fffff9",
+   "metal": 0,
+   "rough": 0.47,
+   "lit": 0
+  },
+  {
+   "id": "Vermilion",
+   "color": "bc3832",
+   "metal": 0,
+   "rough": 0.52,
+   "lit": 0
+  },
+  {
+   "id": "Iron",
+   "color": "323d41",
+   "metal": 0.65,
+   "rough": 0.37,
+   "lit": 0
+  },
+  {
+   "id": "Rail",
+   "color": "ababaa",
+   "metal": 0.65,
+   "rough": 0.33,
+   "lit": 0
+  },
+  {
+   "id": "Ink",
+   "color": "16202a",
+   "metal": 0.14,
+   "rough": 0.5,
+   "lit": 0
+  },
+  {
+   "id": "Reflect",
+   "color": "ffc134",
+   "metal": 0.17,
+   "rough": 0.29,
+   "lit": 0.39
+  },
+  {
+   "id": "Lamp",
+   "color": "ffca85",
+   "metal": 0.15,
+   "rough": 0.24,
+   "lit": 4.8
+  },
+  {
+   "id": "Banner",
+   "color": "be4827",
+   "metal": 0,
+   "rough": 0.77,
+   "lit": 0
+  },
+  {
+   "id": "BannerBlue",
+   "color": "147782",
+   "metal": 0,
+   "rough": 0.77,
+   "lit": 0
+  }
+ ]
+}

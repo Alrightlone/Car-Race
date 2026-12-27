@@ -1,0 +1,25 @@
+Tap 50 km/h 100ms: max offset 0.034 m in 4s, angle after 0.5s 0.06 deg, hits 0
+Tap 50 km/h 180ms: max offset 0.139 m in 4s, angle after 0.5s 0.22 deg, hits 0
+Tap 50 km/h 260ms: max offset 0.345 m in 4s, angle after 0.5s 0.53 deg, hits 0
+Tap 50 km/h 400ms: max offset 0.832 m in 4s, angle after 0.5s 1.08 deg, hits 0
+Tap 100 km/h 100ms: max offset 0.032 m in 4s, angle after 0.5s 0.03 deg, hits 0
+Tap 100 km/h 180ms: max offset 0.127 m in 4s, angle after 0.5s 0.10 deg, hits 0
+Tap 100 km/h 260ms: max offset 0.319 m in 4s, angle after 0.5s 0.24 deg, hits 0
+Tap 100 km/h 400ms: max offset 0.914 m in 4s, angle after 0.5s 0.61 deg, hits 0
+Tap 160 km/h 100ms: max offset 0.032 m in 4s, angle after 0.5s 0.02 deg, hits 0
+Tap 160 km/h 180ms: max offset 0.127 m in 4s, angle after 0.5s 0.06 deg, hits 0
+Tap 160 km/h 260ms: max offset 0.319 m in 4s, angle after 0.5s 0.15 deg, hits 0
+Tap 160 km/h 400ms: max offset 0.946 m in 4s, angle after 0.5s 0.40 deg, hits 0
+Three steering settings, left/right throttle taps on all weather types and brake interlock passed.
+--- 5826.8 m at 50 Hz (stress) ---
+clear  lap 202.92 s, 16 gates, max offset 0.53 m, top 171.2 km/h, no impacts
+ rain  lap 227.88 s, 16 gates, max offset 0.84 m, top 168.7 km/h, no impacts
+ snow  lap 264.94 s, 16 gates, max offset 1.06 m, top 155.4 km/h, no impacts
+--- 5826.8 m at 100 Hz (tour) ---
+clear  lap 213.69 s, 16 gates, max offset 0.17 m, top 113.6 km/h, no impacts
+ rain  lap 233.79 s, 16 gates, max offset 0.30 m, top 113.6 km/h, no impacts
+ snow  lap 267.77 s, 16 gates, max offset 0.68 m, top 113.6 km/h, no impacts
+--- 5826.8 m at 120 Hz (stress) ---
+clear  lap 202.91 s, 16 gates, max offset 0.52 m, top 171.1 km/h, no impacts
+ rain  lap 227.81 s, 16 gates, max offset 0.82 m, top 168.7 km/h, no impacts
+ snow  lap 264.88 s, 16 gates, max offset 1.04 m, top 155.5 km/h, no impacts

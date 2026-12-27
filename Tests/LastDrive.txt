@@ -1,0 +1,46 @@
+STEERING mode=0 offset=0.127 heading=0.0000
+STEERING mode=1 offset=0.218 heading=0.0000
+STEERING mode=2 offset=0.394 heading=0.0000
+PART Aero center (0.00, 0.68, 0.01) size (1.96, 1.18, 4.61)
+PART Canopy center (0.00, 0.77, -0.23) size (2.29, 1.06, 3.01)
+PART Coachwork center (0.00, 0.52, 0.00) size (2.09, 0.81, 4.51)
+PART WheelFL center (-0.80, 0.34, 1.39) size (0.28, 0.69, 0.70)
+PART WheelFR center (0.80, 0.34, 1.39) size (0.28, 0.69, 0.70)
+PART WheelRL center (-0.81, 0.35, -1.35) size (0.32, 0.71, 0.72)
+PART WheelRR center (0.81, 0.35, -1.35) size (0.32, 0.71, 0.72)
+DRIVE 01-Start at 0.0 m  speed 0.0 km/h  rain 1.00  snow 0.00  60.0 FPS
+DRIVE 02-Rain at 29.2 m  speed 71.6 km/h  rain 1.00  snow 0.00  60.1 FPS
+DRIVE 09-Cockpit at 56.1 m  speed 94.5 km/h  rain 1.00  snow 0.00  60.1 FPS
+DRIVE 03-Tower at 210.3 m  speed 78.9 km/h  rain 0.00  snow 0.00  60.0 FPS
+DRIVE 10-Sydney at 547.6 m  speed 36.5 km/h  rain 0.00  snow 0.00  60.0 FPS
+DRIVE 04-Campus at 864.8 m  speed 37.2 km/h  rain 0.00  snow 0.00  60.0 FPS
+DRIVE 18-WestlakeGate at 872.8 m  speed 37.2 km/h  rain 0.00  snow 0.00  60.0 FPS
+DRIVE 11-Pisa at 1186.0 m  speed 33.2 km/h  rain 0.00  snow 0.00  60.0 FPS
+DRIVE 12-London at 2006.2 m  speed 34.0 km/h  rain 0.00  snow 0.00  60.1 FPS
+DRIVE 13-Pagoda at 2695.3 m  speed 34.7 km/h  rain 0.00  snow 0.00  60.0 FPS
+DRIVE 14-Rome at 3065.4 m  speed 40.3 km/h  rain 0.00  snow 0.00  60.1 FPS
+DRIVE 15-Giza at 4963.5 m  speed 35.5 km/h  rain 0.00  snow 0.00  60.0 FPS
+DRIVE 16-CabinTurn at 265.6 m  speed 36.6 km/h  rain 0.00  snow 0.00  60.0 FPS
+DRIVE 05-Snow at 1402.1 m  speed 66.3 km/h  rain 0.00  snow 1.00  60.1 FPS
+DRIVE 17-CabinSnow at 1396.6 m  speed 20.8 km/h  rain 0.00  snow 1.00  60.0 FPS
+DRIVE 06-Hemudu at 4637.1 m  speed 83.1 km/h  rain 1.00  snow 0.00  40.0 FPS
+DRIVE 07-Bonnet at 4661.2 m  speed 100.9 km/h  rain 1.00  snow 0.00  60.0 FPS
+DRIVE 08-Pause at 4661.2 m  speed 100.9 km/h  rain 1.00  snow 0.00  60.0 FPS
+LAP GATE 1 at 0.0 m
+LAP GATE 2 at 136.4 m
+LAP GATE 3 at 401.4 m
+LAP GATE 4 at 886.1 m
+LAP GATE 5 at 1223.7 m
+LAP GATE 6 at 1713.0 m
+LAP GATE 7 at 2183.6 m
+LAP GATE 8 at 2528.2 m
+LAP GATE 9 at 2806.4 m
+LAP GATE 10 at 3174.5 m
+LAP GATE 11 at 3515.6 m
+LAP GATE 12 at 3936.4 m
+LAP GATE 13 at 4309.3 m
+LAP GATE 14 at 4696.3 m
+LAP GATE 15 at 5072.4 m
+LAP GATE 16 at 5429.6 m
+LAP COMPLETE 253.45 seconds in simulation
+DRIVE FINISHED errors=0

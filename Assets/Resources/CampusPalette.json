@@ -1,0 +1,109 @@
+{
+ "items": [
+  {
+   "id": "Build_CampusGranite",
+   "color": "e3e3dd",
+   "rough": 0.47,
+   "metal": 0,
+   "lit": 0
+  },
+  {
+   "id": "Build_CampusLimestone",
+   "color": "d9dcdb",
+   "rough": 0.43,
+   "metal": 0,
+   "lit": 0
+  },
+  {
+   "id": "Build_CampusGneiss",
+   "color": "eeedea",
+   "rough": 0.41,
+   "metal": 0,
+   "lit": 0
+  },
+  {
+   "id": "Build_CampusPaving",
+   "color": "c6c5c1",
+   "rough": 0.67,
+   "metal": 0,
+   "lit": 0
+  },
+  {
+   "id": "Build_CampusCopper",
+   "color": "d4853e",
+   "rough": 0.31,
+   "metal": 0.44,
+   "lit": 0.11
+  },
+  {
+   "id": "Build_CampusBronze",
+   "color": "8e4723",
+   "rough": 0.45,
+   "metal": 0.56,
+   "lit": 0
+  },
+  {
+   "id": "Build_CampusLawn",
+   "color": "57813c",
+   "rough": 0.68,
+   "metal": 0,
+   "lit": 0
+  },
+  {
+   "id": "Build_CampusLime",
+   "color": "a6b83a",
+   "rough": 0.68,
+   "metal": 0,
+   "lit": 0
+  },
+  {
+   "id": "Build_CampusSprig",
+   "color": "c6ce4c",
+   "rough": 0.68,
+   "metal": 0,
+   "lit": 0
+  },
+  {
+   "id": "Build_CampusRose",
+   "color": "ad4183",
+   "rough": 0.68,
+   "metal": 0,
+   "lit": 0
+  },
+  {
+   "id": "Build_CampusPetal",
+   "color": "f7a3c7",
+   "rough": 0.68,
+   "metal": 0,
+   "lit": 0
+  },
+  {
+   "id": "Build_CampusAzalea",
+   "color": "de619c",
+   "rough": 0.68,
+   "metal": 0,
+   "lit": 0
+  },
+  {
+   "id": "Build_CampusGlazing",
+   "color": "628499",
+   "rough": 0.16,
+   "metal": 0.5,
+   "lit": 0
+  },
+  {
+   "id": "Build_CampusDeepLeaf",
+   "color": "264c2f",
+   "rough": 0.68,
+   "metal": 0,
+   "lit": 0
+  },
+  {
+   "id": "Build_CampusWater",
+   "color": "4f8289",
+   "rough": 0.1,
+   "metal": 0.58,
+   "lit": 0
+  }
+ ]
+}

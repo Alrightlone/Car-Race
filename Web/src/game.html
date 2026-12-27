@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#080b0e">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23080b0e'/%3E%3Cpath fill='%23d1ff36' d='M3 48 20 16h9L12 48zm14 0 17-32h9L26 48zm14 0 17-32h9L40 48zm14 0 10-19 6 19z'/%3E%3C/svg%3E">
+<title>MISTLINE  /  雾岭竞速</title>
+<style>/*styles*/</style>
+</head>
+<body data-mode="garage">
+<svg width="0" height="0" class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+  <symbol id="mark" viewBox="0 0 64 30"><path fill="currentColor" stroke="none" d="M0 29 16 1h10L10 29zm15 0L31 1h10L25 29zm15 0L46 1h10L40 29zm15 0 11-19 7 19z"/></symbol>
+  <symbol id="sound" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
+  <symbol id="mute" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 9l6 6m0-6-6 6"/></symbol>
+  <symbol id="full" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
+  <symbol id="small" viewBox="0 0 24 24"><path d="M9 4v5H4m16 0h-5V4m0 16v-5h5M4 15h5v5"/></symbol>
+  <symbol id="keyboard" viewBox="0 0 24 24"><rect x="1.8" y="5" width="20.4" height="14" rx="2"/><path d="M6 9h.2m3.8 0h.2m3.8 0h.2m3.8 0h.2M6 12h.2m3.8 0h.2m3.8 0h.2m3.8 0h.2M8 15h8"/></symbol>
+  <symbol id="gear" viewBox="0 0 24 24"><path d="m9.8 3 .6-1h3.2l.6 2.4 2.2 1.2 2.3-.6 2.1 3.2-1.7 1.9v3.8l1.7 1.9-2.1 3.2-2.3-.6-2.2 1.2-.6 2.4h-3.2l-.6-2.4-2.2-1.2-2.3.6-2.1-3.2 1.7-1.9v-3.8L3.2 8.2 5.3 5l2.3.6 2.2-1.2z"/><circle cx="12" cy="12" r="3.6"/></symbol>
+  <symbol id="tune" viewBox="0 0 24 24"><path d="M3 7h4m4 0h10m-18 10h10m4 0h4"/><circle cx="9" cy="7" r="2.3"/><circle cx="15" cy="17" r="2.3"/></symbol>
+  <symbol id="go" viewBox="0 0 30 24"><path d="M3 3l7 9-7 9m10-18 7 9-7 9" stroke-width="3.5" stroke-linejoin="miter" stroke-linecap="butt"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6" stroke-width="3.5"/></symbol>
+  <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4" stroke-linecap="butt"/></symbol>
+  <symbol id="flash" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M14 1 3 14h7L8 23l13-14h-8z"/></symbol>
+  <symbol id="mouse" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6v4"/></symbol>
+  <symbol id="turn" viewBox="0 0 24 24"><path d="M7 21V11q0-4 4-4h9M15 2l5 5-5 5" stroke-width="3"/></symbol>
+  <symbol id="camera" viewBox="0 0 24 24"><path d="M2 7h5l2-3h6l2 3h5v13H2z"/><circle cx="12" cy="13" r="4"/></symbol>
+  <symbol id="tire" viewBox="0 0 24 24"><path d="M7 3h10l3 11H4zM7 6h10M8 11v1m8-1v1M8 16q-4 1-1 3t-1 3m10-6q-4 1-1 3t-1 3"/></symbol>
+</defs></svg>
+<canvas id="view" aria-label="3D 赛车画面"></canvas>
+<div id="vignette"></div>
+<section id="garage">
+  <header>
+    <div class="brand"><svg><use href="#mark"/></svg>MISTLINE<span>雾岭竞速</span></div>
+    <nav>
+      <button id="helpBtn" class="help" aria-label="操作说明"><svg><use href="#keyboard"/></svg><span>操作说明</span></button>
+      <button id="soundBtn" title="音效 (M)" aria-label="音效"><svg><use href="#sound"/></svg></button>
+      <button id="fullscreen" title="全屏 (F)" aria-label="全屏"><svg><use href="#full"/></svg></button>
+      <button id="settings" title="设置" aria-label="设置"><svg><use href="#gear"/></svg></button>
+    </nav>
+  </header>
+  <div class="identity">
+    <div class="eyebrow"><i></i>选择赛车 <em id="serial">01</em><span>/</span><b>03</b></div>
+    <h1 id="carName">VESPER <i>GT</i></h1>
+    <p id="type"></p>
+    <div class="stats">
+      <div><label>最高时速</label><strong id="top"></strong><small>KM/H</small><div class="meter"><i></i></div></div>
+      <div><label>零百加速</label><strong id="accel"></strong><small>S</small><div class="meter"><i></i></div></div>
+      <div><label>抓地力</label><strong id="grip"></strong><small>/ 100</small><div class="meter"><i></i></div></div>
+    </div>
+  </div>
+  <div class="rail">
+    <div id="choices" role="group" aria-label="选择赛车"></div>
+    <button id="event" aria-label="设置赛事">
+      <svg id="outline" viewBox="-5 -5 110 110"><path/></svg>
+      <span><b>雾岭环线<svg><use href="#tune"/></svg></b><small id="details"></small></span>
+    </button>
+    <button class="primary" id="start">开始比赛<svg><use href="#go"/></svg></button>
+  </div>
+  <footer>
+    <div class="hints"><span><kbd>←</kbd><kbd>→</kbd>切换赛车</span><span><svg><use href="#mouse"/></svg>拖动旋转</span></div>
+    <span class="touchHint">左右滑动旋转赛车</span>
+    <div class="record">个人最佳 <b id="best">--:--.---</b></div>
+    <span class="enter"><kbd>ENTER</kbd> 开始比赛</span>
+  </footer>
+</section>
+<section id="hud" hidden>
+  <div id="rank"><span>名次</span><b id="place">8</b><i>/ 8</i></div>
+  <div id="leaderboard"></div>
+  <div id="timing"><span id="lap">第 1 / 1 圈</span><b id="timer">00:00.000</b><div><i id="progress"></i></div></div>
+  <div id="buttons"><button id="camBtn" aria-label="切换视角"><svg><use href="#camera"/></svg></button><button id="pauseBtn" aria-label="暂停"><svg><use href="#pause"/></svg></button></div>
+  <div id="hint"><svg><use href="#turn"/></svg><span id="advice"></span></div>
+  <canvas id="minimap" width="480" height="460"></canvas>
+  <div id="speedo">
+    <div id="tach"></div>
+    <div id="readout"><b id="speed">0</b><span>KM/H</span><i id="gearNum">1</i></div>
+    <div id="nitro"><svg><use href="#flash"/></svg><div><i id="charge"></i></div><small>SHIFT</small></div>
+  </div>
+  <div id="draft"></div>
+  <div id="count"></div>
+  <div id="guide"><kbd>W</kbd> 加速 <kbd>S</kbd> 刹车 <kbd>A</kbd><kbd>D</kbd> 转向 <kbd>空格</kbd> 漂移 <kbd>SHIFT</kbd> 氮气</div>
+  <div id="touch">
+    <button data-drive="ArrowLeft">‹</button><button data-drive="ArrowRight">›</button>
+    <button data-drive="Space"><svg><use href="#tire"/></svg></button><button data-drive="ShiftLeft"><svg><use href="#flash"/></svg></button>
+    <button data-drive="KeyS">刹车</button><button data-drive="KeyW">油门</button>
+  </div>
+</section>
+<div id="overlay" hidden><article role="dialog" aria-modal="true" aria-labelledby="dialogTitle"><button id="dismiss" aria-label="关闭"><svg><use href="#close"/></svg></button><div id="dialog"></div></article></div>
+<div id="loading"><div class="brand"><svg><use href="#mark"/></svg>MISTLINE</div><div id="bar"><i></i></div><span id="status">载入山景与车辆…</span></div>
+<!--game-->
+</body></html>
