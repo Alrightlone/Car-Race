@@ -32,9 +32,13 @@ const campusRoute = JSON.parse(read('campus/route.json','utf8'))
 assets['yungu.gz']=gzipSync(JSON.stringify(campusRoute))
 // Identical geometry for the portable game and the static site. The web build
 // downloads the stage and two levels of campus detail independently.
-const bundle={garage:{},valley:{},base:{},detail:{}}
+const bundle={garage:{},valley:{},base:{},detail:{},giza:{},london:{},kamakura:{}}
+bundle.valley['horizon.webp']=read('campus/sky/day.webp')
+bundle.valley['overcast.webp']=read('campus/sky/snow.webp')
 for(const [key,bytes] of Object.entries(assets)){
   if(key==='CliffN.jpg')continue
+  const destination={'Giza.glb.gz':'giza','BigBen.glb.gz':'london','Pagoda.glb.gz':'kamakura'}[key]
+  if(destination){bundle[destination][key]=bytes;continue}
   const group=/^(heights|Cliff|Grass|Gravel|Meadow|Oak|Pine|Rock|forest)/.test(key)?'valley':'garage'
   bundle[group][key]=bytes
 }

@@ -6,7 +6,9 @@ export class Track {
     this.length=route.length
     this.step=route.step
     this.heights=heights
-    this.campus=!!route.widths
+    this.destination=route.destination
+    this.gp=!!route.widths
+    this.campus=this.gp&&!this.destination
     this.connection=route.connection
     this.widths=route.widths
     this.sections=route.sections||[]

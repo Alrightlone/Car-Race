@@ -1,6 +1,8 @@
+import {locations,destinationTrack} from '../src/destinations.js'
 // Run with "npm test". For a single run, pass model / difficulty / test driver / laps.
 // TRACE=1 node tools/test-race.mjs 0 1 1 2 logs the field every five simulated seconds.
 // Set CAMPUS=1 for an individual run on the Yungu circuit.
+// Set DESTINATION=london, giza or kamakura for a new destination.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { Race, specs } from '../src/race.js'
@@ -147,7 +149,7 @@ function cleanPasses() {
 
 // Sweep the corners of the largest vehicle envelope past all bridges and
 // bends, including near-full drift and a car against either verge.
-function checkCampusClearance(track) {
+function checkCircuitClearance(track) {
   const race = new Race(track)
   const road = race.road
   let worst=Infinity, minRadius=Infinity
@@ -177,8 +179,31 @@ function checkCampusClearance(track) {
       }
     }
   }
-  console.log('Yungu tightest bend',minRadius.toFixed(2),'m radius, minimum verge margin',worst.toFixed(3),'m')
+  console.log(track.destination?.name||'Yungu','tightest bend',minRadius.toFixed(2),'m radius, minimum verge margin',worst.toFixed(3),'m')
   assert.ok(worst>=0)
+}
+
+function checkShoulder(track) {
+  const race=new Race(track)
+  const c=race.player
+  const edge=race.road.limit(0)
+  // Pin the test to a straight cross-section at the start. Both a shallow
+  // graze and a heavy sideways hit should leave the car controllable.
+  for (const [vx,retained] of [[.4,.97],[9,.75]]) {
+    Object.assign(c,{s:0,x:edge+.02,v:50,vx,wall:0,scrapeAt:-Infinity})
+    race.boundary(c)
+    assert.ok(c.v>=50*retained && c.v<50 && c.vx<0)
+  }
+  // Measure the extra resistance continuously as the tyres approach a verge.
+  const speedAt=x=>{
+    const d=new Race(track)
+    Object.assign(d.player,{s:0,x,v:50,throttle:1})
+    d.integrate(d.player,{throttle:1},dt,0,0)
+    return d.player.v
+  }
+  const speeds=[0,edge-1,edge-.6,edge-.1].map(speedAt)
+  assert.equal(speeds[0],speeds[1])
+  assert.ok(speeds[1]>speeds[2] && speeds[2]>speeds[3])
 }
 
 // Test driver 0 holds only the accelerator. Driver 1 reads the on-screen
@@ -195,13 +220,13 @@ function check(index,diff,mode,laps=1,track=mountain) {
     if (mode===1 && i%24===0) {
       const a=race.advice()
       const braking = p.v*p.v > (a.speed/3.6)**2 + 25*a.distance
-      const lane = track.campus ? 1.2 : 2
+      const lane = track.gp ? 1.2 : 2
       cmd={throttle:1,steer:Math.abs(p.x)>lane ? -Math.sign(p.x) : 0,brake:braking ? 1 : 0}
     }
     if (mode===2 && i%12===0) {
       const target=race.road.at(plan,p.s+p.v*.23)
       const steer=track.curve(p.s)*p.v*p.v
-      const offset = track.campus ? 1.15 : 3.5
+      const offset = track.gp ? 1.15 : 3.5
       const line = Math.max(-offset, Math.min(offset, track.curve(p.s+25)*120))
       const turn = (line-p.x)*.22 - p.vx*.025 + Math.sign(steer)*Math.max(0,Math.abs(steer)/p.grip-.72)
       cmd={
@@ -220,7 +245,7 @@ function check(index,diff,mode,laps=1,track=mountain) {
     for (const c of race.cars) {
       assert.ok(Number.isFinite(c.s+c.x+c.v+c.heading+c.boost+c.rpm))
       assert.ok(c.v>=0 && c.boost>=0 && c.boost<=1)
-      if (track.campus) {
+      if (track.gp) {
         const width=1.15*Math.cos(c.heading)+2.41*Math.abs(Math.sin(c.heading))
         assert.ok(Math.abs(c.x)+width<=track.halfWidth(c.s),
           'Outside route at '+c.s.toFixed(1)+' m')
@@ -240,22 +265,32 @@ function check(index,diff,mode,laps=1,track=mountain) {
   race.step(dt,{throttle:1})
   assert.equal(race.time,finish)
   assert.equal(p.finishTime,finish)
-  console.log(track.campus?'Yungu':'Mountain', specs[index].name, ['easy','normal','hard'][diff], ['full throttle','keyboard','pace'][mode],
+  console.log(track.destination?.name||(track.gp?'Yungu':'Mountain'), specs[index].name, ['easy','normal','hard'][diff], ['full throttle','keyboard','pace'][mode],
     laps+'L', 'P'+p.rank, finish.toFixed(2)+'s', Math.round(peak*3.6)+'km/h',
     swaps+' lead changes',walls+' wall hits',race.cleanPasses+' clean passes')
-  assert.ok(race.cleanPasses<=(track.campus?7*laps:0))
+  assert.ok(race.cleanPasses<=(track.gp?7*laps:0))
   return race
 }
 
 if (process.argv.length>2) {
   const [model,diff,driver,laps=1]=process.argv.slice(2).map(Number)
-  check(model,diff,driver,laps,process.env.CAMPUS ? campus : mountain)
+  const id=process.env.DESTINATION
+  const location=locations.slice(2).find(d=>d.id===id)
+  if (id && !location) throw new Error('Unknown destination '+id)
+  check(model,diff,driver,laps,location ? destinationTrack(location) : process.env.CAMPUS ? campus : mountain)
 }
 else {
   mechanics()
   cleanPasses()
-  checkCampusClearance(campus)
-  for (const track of [mountain,campus]) {
+  checkCircuitClearance(campus)
+  for (const track of [mountain,campus,...locations.slice(2).map(destinationTrack)]) {
+    if(track.destination){
+      assert.ok(track.length>2200)
+      assert.ok(Math.min(...track.widths)>=6)
+      assert.ok(Math.max(...track.curves.map(Math.abs))<1/50)
+      checkCircuitClearance(track)
+      checkShoulder(track)
+    }
     for (const model of [0,1,2]) {
       const throttle=check(model,1,0,1,track)
       const keyboard=check(model,1,1,1,track)

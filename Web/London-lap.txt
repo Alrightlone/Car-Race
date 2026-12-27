@@ -1,0 +1,41 @@
+MISTLINE | London | 1440 × 810 | Chrome headless | Vesper GT | standard AI
+Driving view, throttle held continuously. Browser frame callbacks measured in 2.5-second windows.
+> mistline-web@1.0.0 check-lap
+> node tools/run-lap.mjs
+
+Track 伦敦街头 View 驾驶席 Ready ms 1881
+state,time,km/h,rank,fps race 00:04.508 154 7 59.91
+state,time,km/h,rank,fps race 00:09.092 209 7 59.96
+state,time,km/h,rank,fps race 00:13.692 181 2 60.06
+state,time,km/h,rank,fps race 00:18.292 212 1 59.98
+state,time,km/h,rank,fps race 00:22.858 141 1 59.98
+state,time,km/h,rank,fps race 00:27.425 159 1 59.97
+state,time,km/h,rank,fps race 00:33.008 166 8 59.17
+state,time,km/h,rank,fps race 00:40.458 136 8 59.56
+state,time,km/h,rank,fps race 00:57.775 146 8 60.05
+state,time,km/h,rank,fps finish 01:00.705 165 8 58.41
+Average sample fps 59.64916666666667 min 55.97 max 60.2
+完赛 · 第 8 名
+01:00.705
+
+刷新个人最佳　·　最快圈　01:00.705　·　干净超车 1 次
+
+1　COSTA
+00:56.357
+2　PARK
+00:56.658
+3　ITO
+00:56.671
+4　VEGA
+00:56.747
+5　CHEN
+00:57.461
+6　ROSSI
+00:58.029
+7　NOVA
+00:58.995
+8　你
+01:00.705
+再赛一场
+返回选车
+PASS - finish & personal best persistence, no browser errors.

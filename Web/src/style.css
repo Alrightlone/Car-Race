@@ -285,3 +285,98 @@ body[data-mode=tour] #view{cursor:grab}
 #cycleSky svg{color:#f8d692}
 @media (max-width:970px){#cycleSky span{display:none}#cycleSky{width:2.9em;padding:0;border-radius:50%}}
 @media (max-width:374px){#visit.help span{display:none}#visit.help{width:2.9em;padding:0;border-radius:50%}}
+
+/* Course selection and driver view */
+#routes.help{color:var(--lime);border-color:#ccff4c7a}
+#seat{display:inline-flex;align-items:center;gap:.58em;color:#eef2f3;font-weight:650;letter-spacing:.045em}
+#seat svg:not(.defs){height:1.3em;width:1.3em}
+#seat:hover{color:var(--lime)}
+#seat kbd{margin:0}
+body[data-campus=false] .record{left:50%}
+article:has(#raceConfig){width:min(92vw,62em);padding:1.9em 2.2em}
+article:has(#raceConfig) h2{margin:0 0 .6em}
+#raceConfig{grid-template-columns:1fr 1fr 1fr 1fr;gap:.38em 1.4em}
+#raceConfig #config-course{grid-column:1/-1}
+#config-camera,#config-evening,#config-line,#config-quality,#config-difficulty,#config-laps{grid-column:span 2}
+#raceConfig .option p{font-weight:650;letter-spacing:.09em;margin-bottom:.52em}
+#raceConfig .option{margin-bottom:.82em}
+#config-course>div{display:grid;grid-template-columns:repeat(5,1fr);gap:.68em}
+#config-course .route-card{position:relative;border-radius:.48em;isolation:isolate;background:#0e1724;display:flex;align-items:flex-start;flex-direction:column;justify-content:flex-end;overflow:hidden;min-width:0;height:10.3em;padding:.85em;border:1px solid #ffffff38}
+.route-card img,.route-card::before{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;transition:transform .32s ease-out}
+.route-card::before{content:"";z-index:-1;background:linear-gradient(#08111cb0,transparent 30%,#0a101510 39%,#060a10c4 73%,#04070bf5)}
+.route-card:hover img{transform:scale(1.08)}
+.route-card span{position:absolute;left:1.07em;top:.8em;color:white;font:italic 800 .87em barlow;letter-spacing:.1em}
+.route-card b{font-size:1.14em;font-weight:800;letter-spacing:.035em}
+.route-card small{font:italic 700 .95em barlow;color:#e7eaed;margin-top:.27em}
+.route-card svg:not(.defs){display:none;position:absolute;right:.77em;top:.72em;color:#0d0e0f;background:var(--lime);border-radius:50%;width:1.17em;height:1.17em;padding:.2em}
+#config-course .route-card.selected{border-color:var(--lime);box-shadow:inset 0 0 0 1.5px var(--lime)}
+.route-card.selected svg:not(.defs){display:block}
+#courseInfo{margin:.52em 0 .1em}
+.sideWarn{position:absolute;top:52%;font:900 2.7em barlow,sans-serif;line-height:1;color:#ffae33;text-shadow:0 0 .5em #ff5e00,0 1px 5px #12100f}
+#blindL{left:1.7vw}
+#blindR{right:1.7vw}
+body[data-view="1"]:not(.rear) #hint{top:3vh}
+body[data-view="1"]:not(.rear) #speedo{right:3.6vw;bottom:4.1vh;font-size:.77em;filter:drop-shadow(0 .16em .18em #02040b)}
+body[data-view="1"]:not(.rear) #speed{font-size:4.3em}
+body[data-view="1"]:not(.rear) #readout{margin:0}
+body[data-view="1"]:not(.rear) #tach{display:none}
+body[data-view="1"]:not(.rear) #minimap{bottom:3.3vh;width:12.2vw;max-width:23vh}
+body[data-view="1"]:not(.rear) #sector{bottom:min(calc(3.9vh + 11.8vw),27vh)}
+body[data-view="1"]:not(.rear) #leaderboard{font-size:.83em;top:12.7vh}
+body[data-view="1"]:not(.rear) #timing{top:3vh}
+body[data-view="1"]:not(.rear) #guide{bottom:1.55vh;font-size:.76em}
+body[data-view="1"]:not(.rear) #clean,body[data-view="1"]:not(.rear) #draft{bottom:35.8vh;font-size:.93em}
+body[data-view="1"]:not(.rear) #count{top:24vh;font-size:7em}
+@media (max-width:1100px){
+  #routes.help{padding:0 .9em;width:auto}
+  #routes.help span{display:inline}
+}
+@media (max-aspect-ratio:21/20){
+  #raceConfig{gap:.2em .78em}
+  #config-course>div{gap:.48em}
+  #config-course .route-card{height:10em;padding:.5em}
+  .route-card b{font-size:.98em}
+  .route-card span{left:.55em;font-size:.74em}
+  .route-card svg:not(.defs){top:.46em;right:.34em}
+  #seat{position:absolute;left:48%;transform:translateX(-50%);top:39%}
+  .record,body[data-campus=false] .record{right:0;left:auto}
+  #seat kbd{display:none}
+  body[data-view="1"]:not(.rear) #timing{top:10.5vh}
+  body[data-view="1"]:not(.rear) #minimap{width:23vw}
+}
+@media(max-width:610px){
+  #routes.help{padding:0;gap:0;width:2.9em;border-radius:50%}
+  #routes.help span{display:none}
+  article:has(#raceConfig){padding:1.6em 1.2em}
+  #config-course>div{grid-template-columns:repeat(3,1fr)}
+  #config-course .route-card{height:8.2em;padding:.6em}
+  .route-card span{font-size:.8em}
+  #config-camera,#config-evening{grid-column:1/-1}
+  .option>div{gap:.36em}
+  #seat{top:12%;left:44%}
+  #seat svg:not(.defs){display:none}
+  #seat span{text-decoration:underline;text-underline-offset:.28em}
+  #minimap{opacity:.92}
+}
+@media(max-width:365px){
+  #visit.help{display:none}
+  #routes.help{display:flex}
+  .brand{font-size:1.4em}
+}
+@media(max-height:530px) and (orientation:landscape){
+  #config-course .route-card{height:8em}
+  article:has(#raceConfig){padding:1.16em 2em}
+  #raceConfig .option{margin-bottom:.33em}
+  article:has(#raceConfig) h2{font-size:1.65em;margin:0 0 .2em}
+  #raceConfig .option p{margin-bottom:.19em}
+  #raceConfig .option button{padding:.42em .35em}
+  article:has(#raceConfig) #save{margin-top:.4em;min-height:2.4em}
+  body[data-view="1"]:not(.rear) #leaderboard{top:14vh}
+  #seat{top:auto}
+}
+@media(pointer:coarse){
+  body[data-view="1"]:not(.rear) #speedo,body[data-view="1"]:not(.rear) #minimap{bottom:calc(min(13.5vw,15vh) + 5.7vh)}
+  body[data-view="1"]:not(.rear) #speedo{font-size:.78em}
+  #seat kbd{display:none}
+  body[data-view="1"]:not(.rear) #clean,body[data-view="1"]:not(.rear) #draft{bottom:35%}
+}

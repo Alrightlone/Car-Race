@@ -9,7 +9,8 @@
     "check-ui": "node tools/check-ui.mjs",
     "check-lap": "node tools/run-lap.mjs",
     "check-campus": "node tools/check-campus.mjs && node tools/check-campus.mjs --camera",
-    "check-tour": "node tools/check-tour.mjs"
+    "check-tour": "node tools/check-tour.mjs",
+    "check-tracks": "node tools/check-tracks.mjs"
   },
   "keywords": [],
   "author": "",

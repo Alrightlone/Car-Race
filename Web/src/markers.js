@@ -14,9 +14,9 @@ function gantry(scene,track){
     c.fillStyle='#11191e';c.fillRect(0,0,W,H)
     c.fillStyle='#d2ff37';c.fillRect(0,H-9,W,9)
     c.fillStyle='#fff';c.textBaseline='middle';c.textAlign='center'
-    c.font='italic 900 135px barlow,sans-serif';c.fillText('YUNGU',W*.39,H*.46)
+    c.font='italic 900 135px barlow,sans-serif';c.fillText(track.destination?.code||'YUNGU',W*.38,H*.46,W*.257)
     c.fillStyle='#d2ff37';c.fillText('GP',W*.556,H*.46)
-    c.fillStyle='#fff';c.font='bold 73px "PingFang SC",sans-serif';c.fillText('云 谷 环 线',W*.718,H*.49)
+    c.fillStyle='#fff';c.font='bold 73px "PingFang SC",sans-serif';c.fillText(track.destination?.name||'云 谷 环 线',W*.718,H*.49,W*.188)
     for(const x of [0,1630]){
       c.save();c.setTransform(1,0,-.47,1,x+75,0)
       for(let i=0;i<6;i++){
@@ -118,7 +118,8 @@ export function courseMarkers(track,scene,assets,kit){
     for(let i=beg;i<end;i++){
       const s=i*step,t=s+step,a=width(s),b=width(t),k=track.curve(s)
       const gridArea=s<35||s>track.length-60
-      const deck=track.points[i].y>.32||s>1045&&s<1090||s>1880&&s<1940||s>2020&&s<2100||s>2180&&s<2225
+      const deck=track.destination ? track.destination.id==='london'&&(s<185||s>track.length-50||s>1280&&s<1520) :
+        track.points[i].y>.32||s>1045&&s<1090||s>1880&&s<1940||s>2020&&s<2100||s>2180&&s<2225
       const corner=Math.abs(k)>.006
       batch.quad(surface,P(s,-a),P(s,a),P(t,-b),P(t,b),-a/5.8,s/5.8,a/5.8,t/5.8)
       for(const side of [-1,1]){

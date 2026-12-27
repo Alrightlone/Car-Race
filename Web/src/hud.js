@@ -56,6 +56,16 @@ export class HUD{
   }
   draw(race,mode,countdown){
     const p=race.player
+    let left=false,right=false
+    if(document.body.dataset.view==='1'&&!document.body.classList.contains('rear')){
+      for(let i=1;i<race.cars.length;i++){
+        const c=race.cars[i],d=race.gap(p,c),x=c.x-p.x
+        if(c.finishTime!=null||d>1.7||d< -6.4||Math.abs(x)>4.9||Math.abs(x)<1.2)continue
+        if(x<0)left=true
+        else right=true
+      }
+    }
+    $('blindL').hidden=!left;$('blindR').hidden=!right
     $('sector').textContent=this.track.section(Math.max(0,p.s))
     $('attribution').hidden=!this.track.campus
     $('speed').textContent=Math.round(p.v*3.6)

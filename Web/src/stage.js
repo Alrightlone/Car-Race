@@ -150,6 +150,7 @@ export class Stage {
     for(let o of studioCards)scene.remove(o)
     scene.environmentIntensity=1.04
     this.bay=scene.children.filter(child=>!child.isLight)
+    this.previewsOfTracks=[img.preview0,img.preview1,img.preview2,img.preview3,img.preview4]
     this.gates=[img.gateDay,img.gate,img.gateAfter||img.gateDay]
     const backdrop=this.backdrop=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
       uniforms:{photo:{value:img.gate},aspect:{value:1}},
@@ -193,7 +194,9 @@ export class Stage {
     }
     renderer.setSize(oldSize.x,oldSize.y,false)
   }
-  circuit(campus,weather=0){
+  circuit(campus,weather=0,destination){
+    const photo=destination&&this.previewsOfTracks[{giza:2,london:3,kamakura:4}[destination.id]]
+    if(photo){campus=true;weather=destination.id==='london'?2:0}
     this.bay.forEach(m=>m.visible=!campus)
     this.backdrop.visible=campus
     this.floor.material.uniforms.glaze.value=campus&&weather!==0?1:.18
@@ -203,7 +206,7 @@ export class Stage {
     fill.intensity=campus&&weather===1?1.16:1.55
     hemi.intensity=campus&&weather===1?.93:1.15
     this.floor.material.uniforms.campusMode.value=+campus
-    this.backdrop.material.uniforms.photo.value=this.floor.material.uniforms.photo.value=this.gates[weather]
+    this.backdrop.material.uniforms.photo.value=this.floor.material.uniforms.photo.value=photo||this.gates[weather]
   }
   select(index,initial=false){
     this.cars.forEach((car,i)=>car.root.visible=index===i)

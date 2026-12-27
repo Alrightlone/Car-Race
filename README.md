@@ -1,6 +1,24 @@
-# MISTLINE · 西湖大学云谷环线
+# MISTLINE · 环球竞速
 
 **[在线开赛](https://alrightlone.github.io/Car-Race/)**　·　[赛道图](Preview/Web/Yungu.jpg)　·　[按键与制作说明](Web/README.md)　·　[Blender 赛道](Web/design/Yungu.blend)　·　[赛车模型](Web/design/Grid.blend)
+
+点击右上角「切换赛道」选地图。按 Enter 发车，W 加速，S 刹车，A / D 转向，Shift 使用氮气。按 V 进入驾驶席或切回跟车视角，C 轮换四种视角。按住 Q / E 看侧窗，按住 B 后视。
+
+[![伦敦街头驾驶席实机](Preview/Web/London.jpg)](https://alrightlone.github.io/Car-Race/?track=london&view=driver)
+
+| 驾驶席直达 | 单圈 | 赛道特色 |
+| --- | ---: | --- |
+| [吉萨金字塔](https://alrightlone.github.io/Car-Race/?track=giza&view=driver) | 2.97 km | 金字塔群、狮身人面像、遗址、绿洲和赤岩山路 |
+| [伦敦街头](https://alrightlone.github.io/Car-Race/?track=london&view=driver) | 2.67 km | 大本钟、伦敦眼、泰晤士河、塔桥和街头双层巴士 |
+| [镰仓海岸](https://alrightlone.github.io/Car-Race/?track=kamakura&view=driver) | 2.58 km | 海岸电车、江之岛远景、鸟居、五重塔、樱花和小町商街 |
+| [云谷环线](https://alrightlone.github.io/Car-Race/?track=yungu&view=driver) | 2.48 km | 西湖大学云谷校区、学术环与水环 |
+| [雾岭环线](https://alrightlone.github.io/Car-Race/?track=valley&view=driver) | 5.83 km | 山口、斜拉桥和起伏弯道 |
+
+新增的三条赛道取材自当地地标，路线和空间比例为竞速而设计。驾驶席中的速度、挡位、转速、氮气和镜面画面随比赛变化。三款车共用驾驶舱结构，各自使用匹配车身的配色和仪表。地图、车型、圈数及难度的个人最佳分别保存在本机。
+
+[地图选择](Preview/Web/Selection.jpg) · [吉萨](Preview/Web/Giza.jpg) · [镰仓](Preview/Web/Kamakura.jpg) · [塔桥](Preview/Web/TowerBridge.jpg) · [触屏驾驶](Preview/Web/DriverTouch.jpg)
+
+## 西湖大学云谷环线
 
 从学术环发车，经过学术会堂、水环东桥、田径场、南门广场和图书中心。云谷环线全长 2.482 公里，平均路宽 13.95 米。南门前的长直道可并排超车，西区改为高速长弯。三款赛车均可挑战七名 AI 对手。按 Enter 发车、W 加速、A / D 转向、S 刹车、Shift 使用氮气，G 切换过弯引导线。每次干净超车可补充 10% 氮气，每名对手每圈限一次。车库右上角的「校园全景」可俯瞰赛道和切换地标，按 T 可在晴日、雨后暖阳和蓝调夜景间切换。赛事设置中也保留了原来的雾岭公路。
 

@@ -67,7 +67,7 @@ export async function loadAssets(progress,part='garage',result={images:{},models
       map.wrapS=map.wrapT=T.RepeatWrapping
       map.anisotropy=/Tarmac/.test(k)?8:4
       images[k]=map
-      if(k!=='aerial')URL.revokeObjectURL(raw)
+      if(k!=='aerial'&&!k.startsWith('preview'))URL.revokeObjectURL(raw)
     }
     progress(.85+.15*(++ready/keys.length))
   }))

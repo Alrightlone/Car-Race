@@ -123,5 +123,5 @@ export function sceneOptics(kit,basics){
     u.deckMirror.value=mirror.take(renderer,scene,cam,p,n,640)
     u.deckActive.value=+!!u.deckMirror.value
   }
-  return {reset,water,asphalt}
+  return {reset,water,asphalt,dispose:()=>mirror.buffer.dispose()}
 }

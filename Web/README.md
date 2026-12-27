@@ -1,8 +1,18 @@
-# MISTLINE · 雾岭竞速
+# MISTLINE · 环球竞速
 
 [在线开赛](https://alrightlone.github.io/Car-Race/)，或在本地双击 [index.html](../index.html) 离线运行。整个游戏都在这一个文件里，可以单独拷走。推荐开启硬件加速的新版 Chrome，触屏设备横屏体验更好。
 
 ![选车画面](../Preview/Web/YunguGarage.jpg)
+
+## 选图与驾驶席
+
+车库右上角「切换赛道」提供五张实景卡片。用键盘时也可以按 [ 或 ] 直接切换。首次使用默认从驾驶席发车，车库右下角显示当前视角。按 V 快速切换驾驶席和跟车，按 C 循环切换跟车、驾驶席、车头和远景。触屏可用比赛右上角的摄像机按钮。
+
+[![五张地图](../Preview/Web/Selection.jpg)](https://alrightlone.github.io/Car-Race/)
+
+[吉萨金字塔](https://alrightlone.github.io/Car-Race/?track=giza&view=driver) 是 2.97 公里的沙漠高速环线。[伦敦街头](https://alrightlone.github.io/Car-Race/?track=london&view=driver) 全长 2.67 公里，有两段跨河赛道和反光的湿路。[镰仓海岸](https://alrightlone.github.io/Car-Race/?track=kamakura&view=driver) 全长 2.58 公里，经过沿海铁路、鸟居、五重塔和樱花街。上述路线以地标为灵感，均为虚构竞速场景。
+
+驾驶席采用驾驶员眼位、方向盘、拨片、车头饰板和仪表模型。入弯视线提前转向出口，刹车、碰撞和车身侧倾独立缓动。仪表与比赛共享实时数据。中央后视镜和车门镜共享后向摄像机，左右车门镜截取不同区域。橙色箭头提示侧后方车辆。用鼠标或手指拖动挡风玻璃也能看向侧窗。
 
 ## 云谷光景
 
@@ -45,8 +55,9 @@
 | 左右转向 | A / D 或 ← / → |
 | 手刹漂移 | 转向时短按空格 |
 | 氮气加速 | 按住 Shift |
-| 跟车、车头、远景 | C 循环切换，按住 B 后视 |
-| 云谷过弯引导线 | G，或在赛事设置中切换 |
+| 驾驶席、跟车、车头、远景 | C 循环切换，V 快速切换驾驶席与跟车 |
+| 查看侧窗和后方 | 驾驶席按住 Q / E，按住 B 后视 |
+| 过弯引导线（雾岭公路除外） | G，或在赛事设置中切换 |
 | 回到赛道中间 | R |
 | 暂停、重赛或返回选车 | Esc 或 P 打开菜单 |
 | 切换校园光景 | T |
@@ -60,7 +71,7 @@
 
 车辆、路面、地形、植被与灯光在浏览器中实时绘制。高清模式包括车身动态反射、实时阴影、车灯辉光和随车速变化的边缘模糊。车库地面有平面反射。驾驶采用固定 120 Hz 的道路坐标模拟，有自动换挡和转向辅助。引擎、风噪、轮胎、碰撞和超车声使用 Web Audio 合成。
 
-本作定位为单机街机竞速，提供两条闭合环线。车辆共用基础车身结构，分别设计外形、轮毂、灯组和空气动力套件。远山使用实拍全景，部分植被使用透明贴片，碰撞简化为车辆和赛道边界间的接触。没有联网匹配、自由越野、完整底盘仿真或变形损伤。
+本作定位为单机街机竞速，提供五条闭合环线。车辆共用基础车身结构，分别设计外形、轮毂、灯组和空气动力套件。远山使用实拍全景，部分植被使用透明贴片，碰撞简化为车辆和赛道边界间的接触。没有联网匹配、自由越野、完整底盘仿真或变形损伤。
 
 在 Web 目录下可以重新构建。构建脚本读取现有工程的 Route.json 和 Valley.bytes，结合 campus 中的校园模型，同时生成独立离线文件 index.html 和 docs 中的网页及分包。只有重新制作模型时才需要 Blender。
 
@@ -71,18 +82,22 @@ npm test
 npm run check-campus
 npm run check-ui
 npm run check-tour
+npm run check-tracks
 npm run check-lap
 ```
 
 GitHub Pages 从 `main` 分支的 `/docs` 发布。修改游戏后，运行 `npm run build`，将源码、离线 HTML 和 docs 里的全部产物一并提交并推送到 `main`，线上版本会随之更新。
 
-check-campus 对两种建筑细节和实例位置进行车辆与跟车相机检查。每约 0.4 米取一个截面，共检查 6,204 处。检查覆盖建筑、桥梁、树干、赛道标志、护栏、起跑门和路面连续性，植被透明贴片按实例位置检查。三种车型和两条路线的比赛模拟见 npm test。
+check-campus 对两种建筑细节和实例位置进行车辆与跟车相机检查。每约 0.4 米取一个截面，共检查 6,204 处。检查覆盖建筑、桥梁、树干、赛道标志、护栏、起跑门和路面连续性，植被透明贴片按实例位置检查。三种车型和五条路线的 60 场比赛模拟见 npm test。
 
-最后三项测试通过 Playwright 启动本机 Chrome。界面测试覆盖车辆选择、设置持久化、操作和模拟触屏。整圈测试在 1440 × 810 高清模式中使用 Vesper GT，全程按 W，以验证完整流程。每 2.5 秒统计一次浏览器帧回调频率，本次低电量测试中，云谷雨后高清平均约 29 FPS。同一环境中，单独测试空闲帧回调约为 31 FPS。该结果只代表这次测试条件。测试采用无头 Chrome，详情见[云谷实测记录](Yungu-lap.txt)和[雾岭实测记录](Chrome-lap.txt)。成绩取决于驾驶方式，帧率受设备、分辨率及后台负载影响。
+最后四项测试通过 Playwright 启动本机 Chrome。界面测试覆盖车辆选择、设置持久化、操作和模拟触屏。整圈测试在 1440 × 810 高清模式中使用 Vesper GT，全程按 W，以验证完整流程。每 2.5 秒统计一次浏览器帧回调频率，本次低电量测试中，云谷雨后高清平均约 29 FPS。同一环境中，单独测试空闲帧回调约为 31 FPS。该结果只代表这次测试条件。测试采用无头 Chrome，详情见[云谷实测记录](Yungu-lap.txt)和[雾岭实测记录](Chrome-lap.txt)。成绩取决于驾驶方式，帧率受设备、分辨率及后台负载影响。
 
 要在本机重绘南门和鸟瞰背景，在 Web 目录先构建一次，再运行 `node tools/render-campus.mjs --save`，最后执行 `npm run build` 更新游戏产物。此脚本需要 Chrome。省略 --save 时它会把检查图写入临时目录。
 
 ## 制作文件和素材
+
+- [驾驶席与地标转换工具](tools/tour-models.py) 使用项目内的驾驶舱生成器与 FBX 资源。从根目录运行 `blender -b --factory-startup --python-exit-code 1 -P Web/tools/tour-models.py` 更新四个 GLB。车库赛道背景取自 [Three.js 实机场景](tools/render-tours.mjs) 的固定机位。进入 Web 后用 `node tools/render-tours.mjs` 可以重拍到临时文件夹。
+- [伦敦整圈记录](London-lap.txt) 为 Chrome 无头模式、1440 × 810 高清驾驶席实测。用 `TRACK=london npm run check-lap` 复测。单独模拟镰仓可运行 `DESTINATION=kamakura node tools/test-race.mjs 0 1 1`。
 
 - [Yungu.blend](design/Yungu.blend) 是 Blender 4.5 赛道检查场景，含原始校园 GLB、闭合中心曲线、完整比赛路面、赛道边线、15 个路段定位与 3 台相机。原校园中赛时隐藏的树木和设施单独分组。浏览器中的高精度近景和灯光由运行时模块加载。使用 NumPy、SciPy 运行 [yungu-route.py](tools/yungu-route.py) 可重建路线数据。运行 `blender -b --factory-startup --python-exit-code 1 -P Web/tools/campus-blender.py` 重建该检查场景，运行前请备份手工改动。
 

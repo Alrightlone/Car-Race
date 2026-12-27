@@ -134,7 +134,7 @@ export function spraySystem(scene){
     prev=race.time
     points.visible=enabled
     if(!enabled)return
-    mat.uniforms.dusk.value=+dusk
+    mat.uniforms.dusk.value=dusk?1:0
     mat.uniforms.pixels.value=renderer.domElement.height
     const track=race.track
     for(const car of race.cars){
