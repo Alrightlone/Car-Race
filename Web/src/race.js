@@ -24,13 +24,14 @@ const drivers = [
 function createCar(id, grid, model, difficulty, campus) {
   const [name, , pace, line, reaction] = drivers[grid] ?? ['YOU', 0, 1, 0, 0]
   const spec = specs[model]
-  const x = (grid%2 ? 1 : -1) * (campus ? 1.6 : 2)
+  const x = (grid%2 ? 1 : -1) * (campus ? 2.25 : 2)
   return {
     id, model, name, spec, s: -4 - grid*4.2, x, v: 0, vx: 0, rank: grid+1,
     lap: 1, lapStart: 0, lapTimes: [], finishTime: null,
     gear: 1, rpm: 960, shift: 0, heading: 0, steer: 0, brake: 0, throttle: 0,
     boost: .46, boosting: false, slipstream: 0, drift: 0, skid: 0, impact: 0,
-    grip: (campus ? .25 : .34)*spec.grip, top: spec.top/3.6, wall: 0,
+    grip: (campus ? .30 : .34)*spec.grip, top: spec.top/3.6, wall: 0,
+    scrapeAt: -Infinity, passLap: 0, crossedAt: null, crossedLap: 0,
     line, targetX: x, pace, reaction: reaction * [.6, .45, .3][difficulty],
     nextPlan: 0, input: {throttle:0, brake:0, steer:0, drift:false, boost:false}
   }
@@ -100,14 +101,19 @@ export class Race {
     this.laps = laps
     this.time = 0
     this.finished = false
+    this.cleanPassAt = -Infinity
+    this.cleanPasses = 0
+    this.lastTouch = -Infinity
     this.road = new Road(track)
     this.player = createCar(0, 7, carIndex, difficulty, this.campus)
     this.cars = [this.player, ...drivers.map((d,i) => createCar(i+1,i,d[1],difficulty,this.campus))]
     this.order = this.cars.slice()
-    const cornerPace = this.campus ? [.78, .85, .976] : [.805, .84, .95]
+    const cornerPace = this.campus ? [.78, .85, .96] : [.805, .84, .95]
     this.launchPace = (this.campus ? [.83, .97, 1.06] : [.83, .94, 1.04])[difficulty]
+    this.steeringAssist = this.campus ? [.57, .455, .455][difficulty] : .63
     if (this.campus) {
-      for (const c of this.cars) c.coast=this.road.speeds(c.grip*1.08,22,c.top)
+      const novice = difficulty===0
+      for (const c of this.cars) c.coast=this.road.speeds(c.grip*(novice ? .94 : 1.06),novice ? 17 : 21,c.top)
     }
     for (const car of this.cars.slice(1)) {
       const skill = car.pace * cornerPace[difficulty]
@@ -120,6 +126,31 @@ export class Race {
   gap(car, other) {
     const ds = other.s - car.s
     return ds - this.track.length*Math.round(ds/this.track.length)
+  }
+
+  // Count an overtake only after the rear bumper has cleared the rival.
+  // Unwrapped distances exclude lapped cars. A contact spoils the whole
+  // manoeuvre, even when it takes several seconds to pull ahead.
+  scorePasses() {
+    const p=this.player
+    for (const c of this.cars) {
+      if (c===p || c.finishTime!==null) continue
+      const lead=p.s-c.s
+      if (lead<=0) {
+        c.crossedAt=null
+      } else if (p.prevS<=c.prevS && p.lap===c.lap && c.passLap!==p.lap) {
+        c.crossedAt=this.time
+        c.crossedLap=p.lap
+      }
+      if (lead<5 || c.crossedAt===null) continue
+      c.passLap=c.crossedLap
+      if (this.lastTouch<c.crossedAt-1.25) {
+        p.boost=unit(p.boost+.1)
+        this.cleanPassAt=this.time
+        this.cleanPasses++
+      }
+      c.crossedAt=null
+    }
   }
 
   // Show the upcoming most urgent corner and its recommended entry speed.
@@ -145,6 +176,7 @@ export class Race {
   resetPlayer() {
     if (this.finished) return
     const p = this.player
+    this.lastTouch=this.time
     // Pick a clear slot on the same cross-section, without gaining distance.
     const limit=this.road.limit(p.s)
     for (const x of [0, -2.4, 2.4, -4.8, 4.8, -limit, limit]) {
@@ -224,7 +256,7 @@ export class Race {
     }
     const lateral = clamp((c.targetX-c.x)*1.85,-4.25,4.25)
     const turn = bend*c.v*c.v / Math.max(.6,1-bend*c.x)
-    const excess = turn - clamp(turn,-.63*c.grip,.63*c.grip)
+    const excess = turn - clamp(turn,-this.steeringAssist*c.grip,this.steeringAssist*c.grip)
     cmd.steer = clamp((4.6*lateral+excess)/(.88*c.grip),-1,1)
     cmd.throttle = unit((target-c.v+1)*.68) *
       clamp((.84+.69*(c.pace-.88))*this.launchPace+.06*chase,0,1)
@@ -275,7 +307,7 @@ export class Race {
     const power = c.spec.launch*(1-ratio*.68-ratio*ratio*.32)
     let dv = power*c.throttle*unit(1-c.wall)*(c.shift>0 ? .25 : 1) - 18.8*brake - 9.81*slope
     dv -= 11*unit((v*v*Math.abs(bend)/c.grip-.91)*3)
-    // Tight campus bends use a braking assist only after missing the normal
+    // Campus bends use a braking assist only after missing the normal
     // braking point. The tyres still scrub and run wide if entry is too fast.
     if (this.campus) {
       const excess=Math.max(0,v-this.road.at(c.coast,c.s))
@@ -292,7 +324,7 @@ export class Race {
     const radiusScale = Math.max(.6,1-bend*c.x)
     const arc = v*v*bend/radiusScale
     const grip = c.grip*(1+Math.abs(c.drift)*.35)
-    const assist = clamp(arc,-c.grip*.63,c.grip*.63)
+    const assist = clamp(arc,-c.grip*this.steeringAssist,c.grip*this.steeringAssist)
     const request = assist + c.steer*c.grip*.88 - c.vx*4.6
     const force = clamp(request, -grip,grip)
     const lateralLimit = Math.min(10,v*.41)
@@ -309,17 +341,22 @@ export class Race {
     if (Math.abs(c.x)<=limit) return
     const side = Math.sign(c.x)
     c.x = side*limit
+    if (c===this.player) this.lastTouch=this.time
     if (side*c.vx<=0) return
-    const force = unit(this.campus ? .31+Math.abs(c.vx)*.102 : .24+Math.abs(c.vx)*.08)
+    // A glancing touch is cheap. A sideways hit or sustained wall ride
+    // costs more speed, even when the first impact was only a scrape.
+    const rubbing=this.time-c.scrapeAt<.6
+    c.scrapeAt=this.time
+    const force = unit(this.campus ? .038+Math.abs(c.vx)*.164+(rubbing ? .24 : 0) : .24+Math.abs(c.vx)*.08)
     if (!c.wall) {
-      c.v *= 1-(this.campus ? .78 : .64)*force
+      c.v *= 1-.64*force
       c.impact = Math.max(c.impact,force)
-      c.wall = (this.campus ? 2.7 : 1.75)*force
+      c.wall = (this.campus ? 1.8 : 1.75)*force
     }
     // Keep the disturbed car near the verge rather than bouncing it from
     // side to side across a narrow road, leaving a line for cars behind.
     if (this.campus) c.heading*=.28
-    c.vx = -side*(this.campus ? .21+force*.65 : .48+force*2.3)
+    c.vx = -side*(this.campus ? .42+force*1.9 : .48+force*2.3)
     c.drift *= .25
   }
 
@@ -351,6 +388,7 @@ export class Race {
       nx = Math.sign(dx)||1
       depth = overlapX
     }
+    if (a===this.player || b===this.player) this.lastTouch=this.time
     a.s-=ns*depth*.5
     b.s+=ns*depth*.5
     a.x-=nx*depth*.5
@@ -394,6 +432,7 @@ export class Race {
         }
       }
     }
+    if (this.campus) this.scorePasses()
     for (const c of this.cars) {
       const line = this.track.length*c.lap
       if (c.finishTime!==null || c.s<line) continue

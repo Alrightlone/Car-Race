@@ -1,14 +1,16 @@
-// Usage: node tools/check-campus.mjs [route.json] [--verbose] [--camera]
+// Usage: node tools/check-campus.mjs [route.json] [--verbose] [--camera] [--raw]
 // Independently sweep the playable width against the published campus meshes.
 // +X east, +Y up, +Z south. Validate both the original and close-up buildings.
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import assert from 'node:assert/strict'
-import { Matrix4, Vector3, CylinderGeometry } from 'three'
+import { Matrix4, Vector3, CylinderGeometry, Scene, Texture } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { facadeArchive } from '../campus/render/facades.js'
 import { addBeds } from '../campus/render/planting.js'
 import { Track } from '../src/track.js'
+import { courseMarkers } from '../src/markers.js'
+import { makeCorridor, propMargin } from '../src/corridor.js'
 
 const asset = name => new URL('../campus/' + name, import.meta.url)
 const read = name => readFileSync(asset(name))
@@ -21,8 +23,9 @@ const verbose = process.argv.includes('--verbose')
 // The follow cameras stay 0.46 m inside the verge. --camera checks the
 // upper corridor with a 1 cm margin. Roofs of all three cars fit under 1.6 m.
 const camera = process.argv.includes('--camera')
-const low = camera ? 1.6 : .14
-const high = camera ? 4.6 : 1.6
+const low = camera ? 1.6 : .006
+const high = camera ? 4.80 : 1.6
+const raw = process.argv.includes('--raw')
 for(const [i,p] of track.points.entries()){
   assert([p.x,p.y,p.z,route.widths[i]].every(Number.isFinite),'Non-numeric track sample '+i)
   const next=track.points[(i+1)%track.count]
@@ -57,6 +60,7 @@ const spacing = track.length/count
 const maxWidth = Math.max(...route.widths)
 const minWidth = Math.min(...route.widths)
 assert(minWidth > 1 && maxWidth <= 15)
+const inside = makeCorridor(track)
 const margin = maxWidth+1
 let minY=Infinity, maxY=-Infinity
 for(let i=0;i<count;i++) {
@@ -64,10 +68,13 @@ for(let i=0;i<count;i++) {
   const {x,y,z}=position
   const angle=track.yaw(s)
   const dx=Math.sin(angle), dz=-Math.cos(angle)
-  const dzHalf=spacing*.5*(1+Math.abs(track.curve(s))*w)+.018
-  const sample={s,x,y,z,w,dx,dz,grade:track.slope(s),dzHalf,
-    rx:Math.abs(dz)*w+Math.abs(dx)*dzHalf,rz:Math.abs(dx)*w+Math.abs(dz)*dzHalf,
-    hits:new Map(),base:[]}
+  // Check the full painted shoulder against original campus meshes. Race
+  // boards and barriers are allowed on that shoulder, outside wheel reach.
+  const shoulder=w+(camera ? 0 : .54)
+  const dzHalf=spacing*.5*(1+Math.abs(track.curve(s))*shoulder)+.018
+  const sample={s,x,y,z,w,dx,dz,grade:track.slope(s),dzHalf,shoulder,
+    rx:Math.abs(dz)*shoulder+Math.abs(dx)*dzHalf,rz:Math.abs(dx)*shoulder+Math.abs(dz)*dzHalf,
+    hits:new Map(),base:[],shrubOffset:Infinity}
   samples.push(sample)
   const hash=key(tile(x),tile(z))
   if(!grid.has(hash))grid.set(hash,[])
@@ -101,19 +108,23 @@ function section(t,label) {
   }
   const [a,b,c]=v
   const lo=Math.min(a.z,b.z,c.z),hi=Math.max(a.z,b.z,c.z)
-  if(lo>t.dzHalf||hi< -t.dzHalf||Math.max(a.x,b.x,c.x)< -t.w||Math.min(a.x,b.x,c.x)>t.w)return
-  if(Math.max(a.y,b.y,c.y)>low&&Math.min(a.y,b.y,c.y)<high) {
-    let poly=clip(v,'y',1,low)
+  const extent=label==='Trackside' ? t.w+(camera ? 0 : .24) : t.shoulder
+  if(lo>t.dzHalf||hi< -t.dzHalf||Math.max(a.x,b.x,c.x)< -extent||Math.min(a.x,b.x,c.x)>extent)return
+  // The painted guides and starting grid lie a few mm above the asphalt.
+  const floor = label==='Trackside'&&!camera ? .04 : low
+  if(label!=='RaceDeck'&&Math.max(a.y,b.y,c.y)>floor&&Math.min(a.y,b.y,c.y)<high) {
+    let poly=clip(v,'y',1,floor)
     poly=clip(poly,'y',-1,-high)
     poly=clip(poly,'z',1,-t.dzHalf)
     poly=clip(poly,'z',-1,-t.dzHalf)
     if(poly.length){
       const left=Math.min(...poly.map(p=>p.x)),right=Math.max(...poly.map(p=>p.x))
       const edge=left>0?left:right<0?right:0
-      if(Math.abs(edge)<t.w&&(!t.hits.has(label)||Math.abs(edge)<Math.abs(t.hits.get(label))))t.hits.set(label,edge)
+      if(Math.abs(edge)<extent&&(!t.hits.has(label)||Math.abs(edge)<Math.abs(t.hits.get(label))))t.hits.set(label,edge)
     }
   }
-  // Intersect road-level triangles with the exact cross-section plane.
+  // Intersect the road triangles with the exact cross-section plane.
+  if(label!=='RaceDeck')return
   if(lo>0||hi<0||Math.min(a.y,b.y,c.y)>.14||Math.max(a.y,b.y,c.y)<-.16)return
   const cuts=[]
   for(let i=0;i<3;i++){
@@ -129,10 +140,10 @@ function section(t,label) {
   if(Math.abs(incline)>.25)return
   const x0=Math.max(-t.w,l.x), x1=Math.min(t.w,r.x)
   const y=l.y-incline*l.x
-  t.base.push({x0,x1,y,incline,label})
+  t.base.push({x0,x1,y,incline})
 }
 
-let polygons=0, checked=0, instances=0
+let polygons=0, checked=0, instances=0, retiredProps=0, retiredShrubs=0
 function testGeometry(geo,matrix,label){
   const index=geo.index?.array
   const attrib=geo.getAttribute('position')
@@ -142,6 +153,11 @@ function testGeometry(geo,matrix,label){
     polygons++
     for(let k=0;k<3;k++)world[k]=vertices[index?index[j+k]:j+k]
     const [a,b,c]=world
+    if(label==='RaceDeck'){
+      const area=(b.z-a.z)*(c.x-a.x)-(b.x-a.x)*(c.z-a.z)
+      assert(area>0,'Folded asphalt near '+a.x+','+a.z)
+      for(const p of world)assert(inside(p.x,p.z,.025),'Scenery filter misses painted edge')
+    }
     if(Math.min(a.y,b.y,c.y)>maxY+high+.05||Math.max(a.y,b.y,c.y)<minY-.22)continue
     const x0=Math.min(a.x,b.x,c.x),x1=Math.max(a.x,b.x,c.x)
     const z0=Math.min(a.z,b.z,c.z),z1=Math.max(a.z,b.z,c.z)
@@ -163,9 +179,11 @@ scene.traverse(mesh=>{
   if(!mesh.isInstancedMesh){testGeometry(mesh.geometry,mesh.matrixWorld,label);return}
   const tree=trees.find(e=>mesh.name.startsWith(e.name.replaceAll(' ','_')))
   const matrix=new Matrix4()
+  const pad=propMargin(mesh.name)
   for(let i=0;i<mesh.count;i++){
     mesh.getMatrixAt(i,matrix)
     matrix.premultiply(mesh.matrixWorld)
+    if(!raw&&pad!==null&&inside(matrix.elements[12],matrix.elements[14],pad)){retiredProps++;continue}
     if(tree){
       const h=tree.center*.68
       matrix.multiply(new Matrix4().makeScale(1,h,1).setPosition(0,h*.5,0))
@@ -180,9 +198,31 @@ for(const entry of archive.doc.entries){
   testGeometry(archive.unpack(entry),new Matrix4(),'HD '+entry.label.split(' | ')[0])
 }
 
-const issues = new Map(), surfaces = new Map()
-let maxDelta=0,missing=0,blocking=0,centerRoad=0,highCurbs=0
-let nearestShrub=Infinity, uncoveredLawn=0, coveredLawn=0, maxMatDelta=0
+// Use the same race geometry as the browser, skipping the drawing of text.
+const course=new Scene()
+const tarmac=new Texture()
+const context={fillRect(){},fillText(){},save(){},restore(){},setTransform(){},
+  beginPath(){},moveTo(){},lineTo(){},fill(){},translate(){},rotate(){}}
+const previousDocument=globalThis.document
+globalThis.document={createElement:()=>({getContext:()=>context})}
+try {
+  courseMarkers(track,course,{images:{Tarmac:tarmac,TarmacN:null,TarmacR:null}},{shared:{}})
+} finally {
+  if(previousDocument===undefined)delete globalThis.document
+  else globalThis.document=previousDocument
+}
+course.updateMatrixWorld(true)
+let roadTriangles=0
+course.traverse(mesh=>{
+  if(!mesh.isMesh)return
+  const deck=mesh.material.map===tarmac
+  if(deck)roadTriangles+=mesh.geometry.index.count/3
+  testGeometry(mesh.geometry,mesh.matrixWorld,deck?'RaceDeck':'Trackside')
+})
+assert(roadTriangles>=track.count*2,'Incomplete asphalt mesh')
+
+const issues = new Map()
+let maxDelta=0,missing=0,blocking=0,nearestShrub=Infinity
 function report(t,reason,x,offset=0){
   const groups=issues.get(reason)??[]
   const prev=groups.at(-1)
@@ -199,6 +239,7 @@ function report(t,reason,x,offset=0){
 const plants = read('understory.bin')
 for(let i=0;i<plants.length;i+=24){
   const x=plants.readFloatLE(i),y=plants.readFloatLE(i+4),z=plants.readFloatLE(i+8)
+  if(!raw&&inside(x,z,propMargin('花境与低矮灌木'))){retiredShrubs++;continue}
   for(let ix=tile(x-margin);ix<=tile(x+margin);ix++)for(let iz=tile(z-margin);iz<=tile(z+margin);iz++){
     const nearby=grid.get(key(ix,iz))
     if(!nearby)continue
@@ -206,56 +247,37 @@ for(let i=0;i<plants.length;i+=24){
       if(y>t.y+2||y<t.y-1)continue
       const distance=Math.hypot(x-t.x,z-t.z)
       nearestShrub=Math.min(nearestShrub,distance-t.w)
-      if(distance<t.w)report(t,'shrub centre',-(x-t.x)*t.dz+(z-t.z)*t.dx)
+      if(distance<t.w&&Math.abs((x-t.x)*t.dx+(z-t.z)*t.dz)<t.dzHalf){
+        const offset=-(x-t.x)*t.dz+(z-t.z)*t.dx
+        if(Math.abs(offset)<Math.abs(t.shrubOffset))t.shrubOffset=offset
+      }
     }
   }
 }
 for(const t of samples){
+  if(Number.isFinite(t.shrubOffset))report(t,'shrub centre',t.shrubOffset)
   if(t.hits.size)blocking++
   for(const [label,x] of t.hits)report(t,'collision '+label,x)
-  // The raised race mat spans part of a sidewalk and a low granite kerb.
-  // Compare each to the unmodified original surface, separately from tarmac.
-  const span=track.connection
-  const onMat=span&&t.s>=span[0]&&t.s<=span[1]
-  let gap=false,curb=false
+  // Check the full-width asphalt, independently of the original campus
+  // paths and bridge decks. Keep probes 12 cm inside the asphalt edge.
+  let gap=false
   const n=Math.ceil((t.w-.12)/.3)
   for(let i=-n;i<=n;i++){
     const x=i/n*(t.w-.12)
-    let best=-Infinity,name='none'
+    let delta=Infinity
     for(const part of t.base){
-      const y=part.y+x*part.incline
-      if(x>=part.x0&&x<=part.x1&&y>best&&y<=.14){best=y;name=part.label}
+      if(x>=part.x0&&x<=part.x1)delta=Math.min(delta,Math.abs(part.y+x*part.incline))
     }
-    if(i===0){
-      surfaces.set(name,(surfaces.get(name)||0)+spacing)
-      if(/Asphalt|Road_bridge|Way_markings/.test(name))centerRoad+=spacing
-    }
-    if(best<-.16){gap=true;report(t,'no ground within 16 cm',x);continue}
-    if(i===0){
-      if(onMat)maxMatDelta=Math.max(maxMatDelta,Math.abs(best))
-      else maxDelta=Math.max(maxDelta,Math.abs(best))
-    }
-    if(Math.abs(best)>.085){
-      if(/Raised_granite_curbs/.test(name))curb=true
-      if(verbose||(!onMat&&(name!=='Raised_granite_curbs'||Math.abs(x)<1.15)))report(t,'level '+name,x,best)
-    }
-    if(i===0&&/Terrain|lawns|garden|Graded/.test(name)){
-      if(onMat)coveredLawn+=spacing
-      else {
-        uncoveredLawn+=spacing
-        report(t,'centre on '+name,x)
-      }
-    }
+    if(!Number.isFinite(delta)){gap=true;report(t,'no road surface',x);continue}
+    maxDelta=Math.max(maxDelta,delta)
+    if(delta>.018){gap=true;report(t,'road surface mismatch',x,delta)}
   }
   if(gap)missing++
-  if(curb)highCurbs++
 }
-console.log('Campus mesh check', {mode:camera?'camera':'vehicle',length:track.length,halfWidth:[minWidth,maxWidth],samples:count,polygons,instances,checked,
-  asphaltAndRoadBridgesPct:+(100*centerRoad/track.length).toFixed(2),maxCentreDeltaOutsideMatCm:+(100*maxDelta).toFixed(1),
-  maxCentreDeltaBeneathMatCm:+(100*maxMatDelta).toFixed(1),
-  lawnInsideTemporaryMatM:+coveredLawn.toFixed(2),lawnWithoutMatM:+uncoveredLawn.toFixed(2),
-  blockedSections:blocking,unsupportedSections:missing,edgeCurbSections:highCurbs,shrubCentreMarginM:+nearestShrub.toFixed(2)})
-console.log('Centreline surface metres',Object.fromEntries([...surfaces].map(([name,n])=>[name,Math.round(n)])))
+console.log('Campus mesh check', {mode:camera?'camera':'vehicle',raw,length:track.length,
+  halfWidth:[minWidth,maxWidth],samples:count,polygons,instances,retiredProps,retiredShrubs,checked,
+  maxDeckErrorCm:+(100*maxDelta).toFixed(2),blockedSections:blocking,unsupportedSections:missing,
+  shrubCentreMarginM:+nearestShrub.toFixed(2)})
 for(const [reason,groups] of issues) {
   for(const {first,last,t,x,offset} of groups){
     console.log(reason,'s',first.toFixed(1)+'..'+last.toFixed(1),'x/z',[t.x-x*t.dz,t.z+x*t.dx].map(v=>v.toFixed(2)).join('/'),
@@ -263,6 +285,4 @@ for(const [reason,groups] of issues) {
   }
 }
 if(verbose)for(const t of samples)if(t.hits.size)console.log(t.s.toFixed(2),t.x.toFixed(2),t.z.toFixed(2),[...t.hits])
-// Kerb heights outside the centre line are diagnostic. Ground is sampled
-// every 30 cm or less across the route, up to 12 cm from each edge.
-if(blocking||missing||uncoveredLawn)process.exitCode=1
+if(blocking||missing||nearestShrub<0)process.exitCode=1

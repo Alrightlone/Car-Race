@@ -8,6 +8,50 @@ import {addLamps} from '../campus/render/lamps.js'
 import {localLight} from '../campus/render/sunlight.js'
 import {loadFacades} from '../campus/render/facades.js'
 import {useCampusAssets,readGrid,asset} from '../campus/render/media.js'
+import {makeCorridor,propMargin} from './corridor.js'
+
+// Order each batch once, keeping the full set for sightseeing. The race
+// uses the clear prefix. The trunk and its matching tree card use the
+// same footprint; per-plant atlas IDs follow the same permutation.
+function prepareRaceProps(root,lamps,track){
+  const inside=makeCorridor(track)
+  const batches=new Map(),m=new T.Matrix4()
+  const locations=lamps.geometry.getAttribute('position'),lights=[]
+  for(let i=0;i<locations.count;i++){
+    if(!inside(locations.getX(i),locations.getZ(i),1.3))lights.push(i)
+  }
+  const lightsOnly=new T.Uint32BufferAttribute(lights,1)
+  return active=>{
+    lamps.geometry.setIndex(active?lightsOnly:null)
+    if(active)root.traverse(mesh=>{
+      if(!mesh.isInstancedMesh||batches.has(mesh))return
+      const pad=propMargin(mesh.name)
+      if(pad==null)return
+      let next=0
+      const kind=mesh.geometry.getAttribute('plantKind')
+      const swap=new T.Matrix4()
+      for(let i=0;i<mesh.count;i++){
+        mesh.getMatrixAt(i,m)
+        if(inside(m.elements[12],m.elements[14],pad))continue
+        if(next!==i){
+          mesh.getMatrixAt(next,swap)
+          mesh.setMatrixAt(i,swap);mesh.setMatrixAt(next,m)
+          if(kind){
+            const id=kind.getX(next)
+            kind.setX(next,kind.getX(i));kind.setX(i,id)
+          }
+        }
+        next++
+      }
+      if(next!==mesh.count){
+        mesh.instanceMatrix.needsUpdate=true
+        if(kind)kind.needsUpdate=true
+      }
+      batches.set(mesh,[mesh.count,next])
+    })
+    for(const [mesh,counts] of batches)mesh.count=counts[+active]
+  }
+}
 
 // Preserve the original campus model's transforms. Subdivide instance sets for
 // street-level frustum culling without moving a single tree or facade bay.
@@ -71,5 +115,5 @@ export async function campusScene(renderer,resources,hd=true){
     if(detailed)detailed(camera,quality,true)
     if(lighting&&quality!==hasLight){lighting(quality);hasLight=quality}
   }
-  return {group,kit,root,frame,detail}
+  return {group,kit,root,frame,detail,prepareRace:track=>prepareRaceProps(root,lamps,track)}
 }

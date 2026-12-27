@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {canvasTexture} from './assets.js'
 
-function board(ink,bg,word,width=1024,height=128){
+export function board(ink,bg,word,width=1024,height=128){
   const tex=canvasTexture(width,height,(c,w,h)=>{
     c.fillStyle=bg;c.fillRect(0,0,w,h)
     c.fillStyle=ink
@@ -25,7 +25,7 @@ function board(ink,bg,word,width=1024,height=128){
   return new T.MeshStandardMaterial({map:tex,side:T.DoubleSide,roughness:.52})
 }
 
-class Batch{
+export class Batch{
   constructor(group){this.group=group;this.maps=new Map()}
   quad(mat,a,b,c,d,u0=0,v0=0,u1=1,v1=1,tint=0xffffff){
     if(!this.maps.has(mat))this.maps.set(mat,{pos:[],uv:[],colors:[],index:[]})

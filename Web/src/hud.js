@@ -29,6 +29,7 @@ export class HUD{
     $('hint').hidden=true
     $('guide').hidden=false
     $('draft').textContent=''
+    $('clean').hidden=true
     $('leaderboard').innerHTML=''
   }
   map(race){
@@ -55,7 +56,7 @@ export class HUD{
   }
   draw(race,mode,countdown){
     const p=race.player
-    $('sector').textContent=this.track.section(p.s)
+    $('sector').textContent=this.track.section(Math.max(0,p.s))
     $('attribution').hidden=!this.track.campus
     $('speed').textContent=Math.round(p.v*3.6)
     $('place').textContent=p.rank
@@ -92,7 +93,9 @@ export class HUD{
       if(word)$('count').animate([{transform:'translate(-50%,-50%) scale(1.4)',opacity:0},{transform:'translate(-50%,-50%) scale(1)',opacity:1}],{duration:145,easing:'ease-out'})
     }
     $('guide').hidden=race.time>4.5
-    $('draft').textContent=p.boosting?'氮气加速':Math.abs(p.drift)>.13?'漂移充能':p.slipstream>.25?'尾流充能':''
+    const reward=race.time-race.cleanPassAt<1.22
+    $('clean').hidden=!reward
+    $('draft').textContent=reward?'':p.boosting?'氮气加速':Math.abs(p.drift)>.13?'漂移充能':p.slipstream>.25?'尾流充能':''
     if(race.time>=this.lastAdvisory){
       this.lastAdvisory=race.time+.095
       const a=race.advice(),urgent=p.v*p.v>(a.speed/3.6)**2+25*a.distance

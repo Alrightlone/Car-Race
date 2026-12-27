@@ -1,55 +1,34 @@
+MISTLINE Yungu GP | 1440 x 810, Chrome headless | Vesper GT | standard | held W
+Ready ms 1319
+state,time,km/h,rank,fps race 00:10.492 209 4 54.5
+state,time,km/h,rank,fps race 00:39.692 88 6 58.38
+state,time,km/h,rank,fps race 00:44.375 167 7 56.31
+state,time,km/h,rank,fps race 00:49.208 112 7 53.71
+state,time,km/h,rank,fps race 00:53.808 157 5 60.15
+state,time,km/h,rank,fps race 00:58.558 142 7 59.88
+state,time,km/h,rank,fps finish 01:01.093 184 7 56.43
+Average sample fps 55.602083333333354 min 43.56 max 60.15
+完赛 · 第 7 名
+01:01.093
 
-> mistline-web@1.0.0 check-lap
-> node tools/run-lap.mjs
+刷新个人最佳　·　最快圈　01:01.093　·　干净超车 5 次
 
-Ready ms 1306
-state,time,km/h,rank,fps race 00:04.542 120 6 60.52
-state,time,km/h,rank,fps race 00:10.925 157 2 57.52
-state,time,km/h,rank,fps race 00:15.708 137 1 59.62
-state,time,km/h,rank,fps race 00:20.325 15 1 59.99
-state,time,km/h,rank,fps race 00:24.925 131 1 59.94
-state,time,km/h,rank,fps race 00:29.558 47 1 60.01
-state,time,km/h,rank,fps race 00:34.342 90 1 59.84
-state,time,km/h,rank,fps race 00:38.992 92 1 60.11
-state,time,km/h,rank,fps race 00:43.642 80 1 59.91
-state,time,km/h,rank,fps race 00:48.308 104 2 60.13
-state,time,km/h,rank,fps race 00:52.908 126 3 55.29
-state,time,km/h,rank,fps race 00:57.492 80 2 60.06
-state,time,km/h,rank,fps race 01:02.075 203 2 59.98
-state,time,km/h,rank,fps race 01:06.675 118 2 59.89
-state,time,km/h,rank,fps race 01:11.658 133 1 47.8
-state,time,km/h,rank,fps race 01:16.292 77 2 60.07
-state,time,km/h,rank,fps race 01:20.858 84 3 59.94
-state,time,km/h,rank,fps race 01:25.425 65 3 60
-state,time,km/h,rank,fps race 01:29.992 15 4 59.99
-state,time,km/h,rank,fps race 01:34.542 86 4 60.03
-state,time,km/h,rank,fps race 01:39.125 24 3 58.81
-state,time,km/h,rank,fps race 01:43.692 123 4 60
-state,time,km/h,rank,fps race 01:48.258 15 3 59.98
-state,time,km/h,rank,fps race 01:52.808 56 4 60.02
-state,time,km/h,rank,fps finish 01:57.171 127 4 59.99
-Average sample fps 59.13173913043478 min 47.8 max 60.52
-完赛 · 第 4 名
-01:57.171
-
-刷新个人最佳　·　最快圈　01:57.171
-
-1　VEGA
-01:52.437
-2　ITO
-01:54.201
-3　COSTA
-01:55.713
-4　你
-01:57.171
+1　COSTA
+00:58.511
+2　PARK
+00:59.007
+3　ITO
+00:59.256
+4　VEGA
+00:59.340
 5　CHEN
-距终点 1 m
-6　PARK
-距终点 6 m
-7　ROSSI
-距终点 17 m
+01:00.446
+6　ROSSI
+01:00.467
+7　你
+01:01.093
 8　NOVA
-距终点 36 m
+距终点 25 m
 再赛一场
 返回选车
 PASS - finish & personal best persistence, no browser errors.

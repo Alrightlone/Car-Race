@@ -28,7 +28,9 @@ export class World{
       this.cam.far=3400
       scene.fog.density=.0027
       scene.add(campus.group)
-      this.lane=courseMarkers(track,scene,assets)
+      this.lane=courseMarkers(track,scene,assets,campus.kit)
+      this.props=campus.prepareRace(track)
+      this.props(true)
       this.cam.position.copy(start)
       campus.frame(this.cam,0,false)
       this.hemi=scene.children.find(m=>m.isHemisphereLight)
@@ -41,13 +43,13 @@ export class World{
     scene.environmentIntensity=.84
     this.probe=new Reflections()
     this.cars=[]
-    this.lights=[]
+    this.lights=campus?this.lane.lights:[]
     if(!campus)for(let k=-2;k<=2;k++){
       let lamp=new T.Mesh(new T.SphereGeometry(.195,12,8),new T.MeshBasicMaterial({color:0x2d343b}))
       lamp.position.copy(track.pos(-.21,k*.643,5.147))
       scene.add(lamp);this.lights.push(lamp)
     }
-    this.targets=new T.Vector3()
+    this.bendPitch=0
     this.smoke=[]
     for(let i=0;i<44;i++){
       let puff=halo(0xc6c6c6,1,1,.3)
@@ -59,6 +61,7 @@ export class World{
     this.zoom=0;this.tilt=0
   }
   reset(race){
+    this.props?.(true)
     for(let c of this.cars)this.scene.remove(c.root)
     if(!this.pool)this.pool=new Map()
     this.cars=race.cars.map(c=>{
@@ -73,7 +76,7 @@ export class World{
       return model
     })
     this.smoke.forEach(p=>p.visible=false)
-    this.zoom=0;this.tilt=0
+    this.zoom=0;this.tilt=0;this.bendPitch=0
   }
   updateSmoke(dt,p){
     if((p.skid>.45||p.impact>.08)&&p.v>7){
@@ -104,10 +107,10 @@ export class World{
       obj.root.rotation.set(Math.atan(slope),-track.yaw(c.s)-c.heading,0,'YXZ')
       obj.animate(c,dt)
     }
-    if(this.campus)this.lane(p.s)
+    if(this.campus)this.lane.update(p,this.showLine&&!rear)
     else{
-    this.land(this.cars[0].root.visible?this.cars[0].root.position:track.pos(s),eco)
-    this.lane(track.pos(s))
+      this.land(this.cars[0].root.visible?this.cars[0].root.position:track.pos(s),eco)
+      this.lane(track.pos(s))
     }
     this.updateSmoke(dt,p)
     this.lights.forEach((lamp,k)=>{
@@ -115,7 +118,7 @@ export class World{
       lamp.material.color.setHex(color).multiplyScalar(2.85)
     })
     const focus=track.pos(s+16,0,0)
-    sun.castShadow=!eco&&!this.campus
+    sun.castShadow=!eco
     sun.target.position.copy(focus)
     sun.position.copy(focus).add(new T.Vector3(47,65,-32))
     this.zoom+=((p.boosting?1:0)-this.zoom)*(1-Math.exp(-dt*7))
@@ -125,6 +128,7 @@ export class World{
     let look
     let dist=mode===2?9.1:6.53
     let ht=mode===2?4.25:2.39
+    if(track.campus&&mode===0){dist=7.06;ht=2.72}
     if(rear){
       track.pos(s-.18,p.x,1.68,cam.position)
       look=track.pos(s-16,p.x*.8,1.28)
@@ -142,15 +146,17 @@ export class World{
       const margin=track.halfWidth(s-dist)-.46
       const offset=clamp(p.x*.92-p.heading*.59,-margin,margin)
       track.pos(s-dist,offset,ht+shake,cam.position)
-      // Tight courtyard bends need the car in frame even at ~8 m radius.
+      // Look through the exit gradually. Do not jerk the camera on a new steering sample.
       const center=track.pos(s,p.x,0)
-      const bend=clamp(Math.abs(track.curve(s))*18,0,1)
+      const turn=clamp(Math.abs(track.curve(s+12))*42,0,1)
+      this.bendPitch+=(turn-this.bendPitch)*(1-Math.exp(-dt*4.5))
+      const bend=this.bendPitch
       const range=Math.hypot(cam.position.x-center.x,cam.position.z-center.z)
-      cam.position.y+=bend*.48
-      look.x=center.x+(look.x-center.x)*.135
-      look.z=center.z+(look.z-center.z)*.135
-      look.y=center.y+(mode===2?1.5:1.22)+bend*.18+(1-clamp(range/dist))*.33
-      if(mode===2)look.y-=.28
+      cam.position.y+=bend*.37
+      look.x=center.x+(look.x-center.x)*.29
+      look.z=center.z+(look.z-center.z)*.29
+      look.y=center.y+(mode===2?1.33:1.10)+bend*.18+(1-clamp(range/dist))*.33
+      if(mode===2)look.y-=.42
     }
     cam.lookAt(look);cam.rotateZ(-this.tilt+shake*.026)
     cam.aspect=innerWidth/innerHeight

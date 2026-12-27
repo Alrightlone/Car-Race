@@ -273,3 +273,12 @@ body[data-mode=tour] #view{cursor:grab}
   #credits{font-size:.88em;bottom:.92em}
   footer .touchHint{position:relative;bottom:1em}
 }
+#clean{position:absolute;left:50%;bottom:14%;transform:translateX(-50%) skewX(-8deg);padding:.52em 1.05em;color:#fff;font-size:1.1em;font-weight:800;letter-spacing:.06em;background:#0b131ced;border-left:4px solid var(--lime);box-shadow:0 .35em 1.3em #080d1640;white-space:nowrap;animation:pass .2s ease-out}
+#clean b{color:var(--lime);margin-left:.7em}
+@keyframes pass{from{opacity:0;transform:translate(-50%,.8em) skewX(-8deg)}}
+#raceConfig{display:grid;grid-template-columns:1fr 1fr;column-gap:1em}
+#raceConfig .option{min-width:0}
+#raceConfig .option button{padding:.72em .38em;white-space:nowrap}
+#config-course,#config-evening,#config-camera{grid-column:1/-1}
+@media (pointer:coarse){#clean{bottom:25%}}
+@media(max-width:425px){#raceConfig{column-gap:.68em}#raceConfig .option>div{gap:.3em}}

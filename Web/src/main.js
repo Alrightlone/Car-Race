@@ -11,7 +11,7 @@ import {GameAudio} from './audio.js'
 
 const $=id=>document.getElementById(id)
 const audio=new GameAudio()
-let options={model:0,course:0,evening:0,difficulty:1,laps:1,quality:matchMedia("(pointer:coarse)").matches?0:1,mute:false,camera:0}
+let options={line:1,model:0,course:0,evening:0,difficulty:1,laps:1,quality:matchMedia("(pointer:coarse)").matches?0:1,mute:false,camera:0}
 function read(k){try{return JSON.parse(localStorage.getItem('mistline.v1.'+k))}catch{return null}}
 function write(k,v){try{localStorage.setItem('mistline.v1.'+k,JSON.stringify(v))}catch{}}
 Object.assign(options,read('config')||{})
@@ -21,7 +21,7 @@ function time(t){
   let ms=Math.round(t*1000),n=v=>String(v).padStart(2,'0')
   return n(Math.floor(ms/60000))+':'+n(Math.floor(ms/1000)%60)+'.'+String(ms%1000).padStart(3,'0')
 }
-const bestKey=()=>[options.course?'best':'yungu-best',options.laps,options.difficulty,options.model].join('-')
+const bestKey=()=>[options.course?'best':'yungu-gp-best',options.laps,options.difficulty,options.model].join('-')
 let stage,world,renderer,track,assets,race,guide
 function resize(){
   let scale=Math.min(devicePixelRatio, (options.quality?2070:1350)/innerWidth,(options.quality?1270:813)/innerHeight)
@@ -156,6 +156,7 @@ async function start(origin){
       if(!world)world=new World(renderer,track,assets,await campusScene(renderer,files,hd))
       else if(hd)await world.campus.detail()
       world.evening=!!options.evening
+      world.showLine=!!options.line
     }else if(!world){
       await loadAssets(v=>$('bar').firstChild.style.width=5+v*87+'%','valley',assets)
       track.heights=assets.heights
@@ -186,14 +187,14 @@ async function start(origin){
 function help(){
   const rows=[
     ['加速 / 刹车','W','S','↑','↓'],['左转 / 右转','A','D','←','→'],['手刹漂移','空格'],['氮气加速','Shift'],
-    ['切换视角 / 按住后视','C','B'],['回到路中','R'],['暂停 / 继续','Esc','P'],['静音 / 全屏','M','F']
+    ['切换视角 / 按住后视','C','B'],['云谷过弯引导线','G'],['回到路中','R'],['暂停 / 继续','Esc','P'],['静音 / 全屏','M','F']
   ]
   panel('help','操作说明',rows.map(([s,...keys])=>'<div class="row">'+s+'<span>'+keys.map(k=>'<kbd>'+k+'</kbd>').join('')+'</span></div>').join('')+
-    '<p class="note">从第八位发车，抢先冲过终点。跟紧前车可借尾流充能，漂移也能补充氮气。弯道提示变红时先刹车，出弯再加速。</p><button id="ok" class="primary">知道了</button>')
+    '<p class="note">从第八位发车，抢先冲过终点。尾流和漂移都可充能。云谷比赛中，无碰撞超车并领先 5 米可补充 10% 氮气，每名对手每圈一次。引导箭头变红时减速，出弯后再加速。</p><button id="ok" class="primary">知道了</button>')
   $('ok').onclick=dismiss
 }
 function settings(){
-  const choices=[['course','赛道',['西湖大学 · 云谷','雾岭公路']],['evening','校园光景',['日间','蓝调夜景']],['difficulty','对手难度',['新手','标准','专业']],['laps','比赛圈数',['1 圈','2 圈','3 圈']],['camera','起跑视角',['跟车','车头','远景']],['quality','画质',['流畅','高清']]]
+  const choices=[['course','赛道',['西湖大学 · 云谷','雾岭公路']],['evening','校园光景',['日间','蓝调夜景']],['difficulty','对手难度',['新手','标准','专业']],['laps','比赛圈数',['1 圈','2 圈','3 圈']],['camera','起跑视角',['跟车','车头','远景']],['line','云谷过弯引导线',['关闭','开启']],['quality','画质',['流畅','高清']]]
   let temp={...options}
   panel('settings','赛事设置','<div id="raceConfig">'+choices.map(([k,name,c])=>'<div class="option" id="config-'+k+'"><p>'+name+'</p><div>'+c.map((word,i)=>{
     const val=k==='laps'?i+1:i
@@ -201,8 +202,8 @@ function settings(){
   }).join('')+'</div></div>').join('')+'</div><p class="note" id="courseInfo"></p><button class="primary" id="save">确认设置</button>')
   function describe(){
     const circuit=tracks[temp.course]
-    $('config-evening').hidden=!circuit.campus
-    $('courseInfo').textContent='单圈 '+(circuit.length/1000).toFixed(2)+' 公里　·　'+(circuit.campus?'学术环、西侧桥、南广场和田径场。':'湖畔、斜拉桥和山口。')+'与 7 名 AI 车手同场竞速。'
+    $('config-line').hidden=$('config-evening').hidden=!circuit.campus
+    $('courseInfo').textContent='单圈 '+(circuit.length/1000).toFixed(2)+' 公里　·　'+(circuit.campus?'大半径弯道与长直道。无碰撞超车可补充氮气。':'湖畔、斜拉桥和山口。')+'与 7 名 AI 车手同场竞速。'
   }
   describe()
   document.querySelectorAll('[data-setting]').forEach(b=>b.onclick=()=>{
@@ -235,7 +236,7 @@ function finish(){
     let info=c.finishTime===null?'距终点 '+Math.max(1,Math.round(track.length*race.laps-c.s))+' m':time(c.finishTime)
     return '<div class="row '+(c===p?'mine':'')+'"><b>'+c.rank+'　'+(c===p?'你':c.name.toUpperCase())+'</b><span>'+info+'</span></div>'
   })
-  panel('finish',p.rank===1?'冠军！':'完赛 · 第 '+p.rank+' 名','<b class="finaltime">'+time(p.finishTime)+'</b><p class="note">'+(record?'刷新个人最佳':'个人最佳　'+time(best))+'　·　最快圈　'+time(Math.min(...p.lapTimes))+'</p>'+rows.join('')+'<button id="retry" class="primary">再赛一场</button><button id="leave" class="alt">返回选车</button>',false)
+  panel('finish',p.rank===1?'冠军！':'完赛 · 第 '+p.rank+' 名','<b class="finaltime">'+time(p.finishTime)+'</b><p class="note">'+(record?'刷新个人最佳':'个人最佳　'+time(best))+'　·　最快圈　'+time(Math.min(...p.lapTimes))+(track.campus?'　·　干净超车 '+race.cleanPasses+' 次':'')+'</p>'+rows.join('')+'<button id="retry" class="primary">再赛一场</button><button id="leave" class="alt">返回选车</button>',false)
   $('retry').onclick=start;$('leave').onclick=back
 }
 function events(){
@@ -256,7 +257,7 @@ function events(){
     guide.zoom=clamp(guide.zoom*Math.exp(e.deltaY*.0014),.18,1.65)
   }
   $('credits').onclick=()=>{
-    panel('credits','云谷校区',`<p class="note">校园模型来自 <a href="https://github.com/Tesla-SHT/westlake-yungu-3d" target="_blank" rel="noopener">Open Campus 3D · Yungu Campus</a>，由 Tesla-SHT 发布。建筑和水系保留原模型布局。游戏加入虚拟赛道、导向标志和临时铺板。</p>
+    panel('credits','云谷校区',`<p class="note">校园模型来自 <a href="https://github.com/Tesla-SHT/westlake-yungu-3d" target="_blank" rel="noopener">Open Campus 3D · Yungu Campus</a>，由 Tesla-SHT 发布。建筑和水系保留原模型布局。比赛时临时加宽路面、跨越水岸并隐藏占道绿化与设施。全景中可查看校园原貌。</p>
     <p class="note">校园场景与渲染图按 <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a> 共享。地图 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>，ODbL 1.0。Contains modified Copernicus Sentinel data 2026. Terrain from Mapzen / Tilezen.</p>
     <p class="note">校园为非官方重建，尺寸含估算。仅作虚拟游戏，未经学校背书。<a href="https://github.com/Alrightlone/Car-Race/tree/main/Web/campus" target="_blank" rel="noopener">素材与授权</a></p><button class="primary" id="ok">返回车库</button>`)
     $('ok').onclick=dismiss
@@ -319,6 +320,11 @@ function events(){
       if(/^Digit[123]$/.test(code))choose(+code.slice(-1)-1)
     }else if(active()||mode==='loading'){
       if(code==='KeyC')changeCamera()
+      if(code==='KeyG'&&track.campus&&active()){
+        options.line=1-options.line
+        world.showLine=!!options.line
+        persist()
+      }
       if(code==='KeyR'&&mode==='race')race.resetPlayer()
       keys.add(code)
     }

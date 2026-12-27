@@ -16,7 +16,7 @@ print('Campus meshes',len(bpy.data.meshes))
 assert len(bpy.data.meshes)>=190
 scene['Source']='Open Campus 3D · Yungu Campus | CC BY-SA 4.0 | © OpenStreetMap contributors ODbL 1.0'
 scene['Model']='https://github.com/Tesla-SHT/westlake-yungu-3d/tree/06ec68f16b677fafffaa212f86143764e2c42039'
-scene['Changes']='MISTLINE course layout: measured edge markers, 15 sector locations, 53.9 m removable crossing. CC BY-SA 4.0. See Web/campus/NOTICE.md.'
+scene['Changes']='MISTLINE course layout: 2.482 km race-only surface with broad turns and 15 sector locations. CC BY-SA 4.0. See Web/campus/NOTICE.md.'
 overlay=bpy.data.collections.new('MISTLINE • 云谷环线')
 scene.collection.children.link(overlay)
 inspection=bpy.data.collections.new('地标和机位')
@@ -33,30 +33,60 @@ def paint(name,rgb):
     m.diffuse_color=(*rgb,1.)
     return m
 lime=paint('Circuit | 安全线',(.64,1.,.04))
-carbon=paint('Deck | 临时路垫',(.036,.055,.084))
+carbon=paint('Deck | 竞速路面',(.036,.055,.084))
 def addmesh(name,v,f,m):
     data=bpy.data.meshes.new(name)
     data.from_pydata(v,[],f);data.update();data.materials.append(m)
     o=bpy.data.objects.new(name,data);overlay.objects.link(o)
+    layer=data.color_attributes.new(name='Track paint',type='BYTE_COLOR',domain='CORNER')
+    for col in layer.data:col.color=m.diffuse_color
     return o
 for side in (-1,1):
     v=[];f=[]
     for i,p in enumerate(P):
         r=R[i]*side
         for w in [-.14,0]:
-            v.append(p+r*(route['widths'][i]+w)+Vector((0,0,.115)))
+            v.append(p+r*(route['widths'][i]+w)+Vector((0,0,.019)))
         a=i*2;b=(a+2)%(n*2)
         face=[a,a+1,b+1,b]
         f.append(face if side>0 else face[::-1])
     addmesh('安全线 L' if side<0 else '安全线 R',v,f,lime)
 v=[];f=[]
 for i,p in enumerate(P):
-    if not (route['connection'][0]<=i*route['step']<=route['connection'][1]):continue
-    a=len(v)
-    for side in [-1,1]:v.append(p+side*R[i]*route['widths'][i]+Vector((0,0,.021)))
-    if a:f.append((a-2,a-1,a+1,a))
-addmesh('东岸 • 临时路垫',v,f,carbon)
-curve=bpy.data.curves.new('2678 m • Centreline','CURVE')
+    a=2*i;b=(a+2)%(2*n)
+    for side in [-1,1]:v.append(p+side*R[i]*route['widths'][i])
+    f.append((a,a+1,b+1,b))
+deck=addmesh('云谷 GP • 比赛路面',v,f,carbon)
+solid=deck.modifiers.new('Surface thickness','SOLIDIFY')
+solid.thickness=.18
+# The original scenery stays in the file. Place encroaching movable props
+# in a separate collection so the unmodified layout can be inspected too.
+obstacles=bpy.data.collections.new('原校园 • 赛时移开的树木和设施')
+scene.collection.children.link(obstacles)
+cell=10
+grid={}
+for i,p in enumerate(P):
+    grid.setdefault((int(p.x//cell),int(p.y//cell)),[]).append(i)
+def blocked(i,x,y,margin):
+    j=(i+1)%n
+    dx=P[j].x-P[i].x;dy=P[j].y-P[i].y
+    dw=route['widths'][j]-route['widths'][i]
+    r=route['widths'][i]+margin
+    ax=x-P[i].x;ay=y-P[i].y
+    t=max(0,min(1,(ax*dx+ay*dy+r*dw)/(dx*dx+dy*dy-dw*dw)))
+    return (ax-dx*t)**2+(ay-dy*t)**2 <= (r+dw*t)**2
+for ob in list(scene.objects):
+    if ob.type!='MESH' or 'draft' not in ob.name:continue
+    x,y,_=ob.matrix_world.translation
+    a=int(x//cell);b=int(y//cell)
+    margin=.65 if ob.name.startswith(('Bollard','Timber')) else 1.3
+    if any(blocked(i,x,y,margin)
+           for j in range(a-1,a+2) for k in range(b-1,b+2) for i in grid.get((j,k),[])):
+        for c in list(ob.users_collection):c.objects.unlink(ob)
+        obstacles.objects.link(ob)
+obstacles.hide_viewport=obstacles.hide_render=True
+print('Race-only hidden props',len(obstacles.objects))
+curve=bpy.data.curves.new(f"{route['length']:.0f} m • Centreline",'CURVE')
 curve.dimensions='3D';curve.path_duration=2880
 curve.bevel_depth=.032;curve.materials.append(lime)
 spline=curve.splines.new('POLY');spline.points.add(n-1)

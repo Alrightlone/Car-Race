@@ -33,6 +33,7 @@ export class Guide {
     $('routeVis').onclick=()=>this.off=!this.off
   }
   open(){
+    this.world.props(false)
     this.saved=this.world.scene.children.filter(o=>o.visible&&o!==this.world.campus.group&&!o.isLight)
     this.saved.forEach(o=>o.visible=false)
     this.select(0)

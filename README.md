@@ -2,13 +2,13 @@
 
 **[在线开赛](https://alrightlone.github.io/Car-Race/)**　·　[赛道图](Preview/Web/Yungu.jpg)　·　[按键与制作说明](Web/README.md)　·　[Blender 赛道](Web/design/Yungu.blend)　·　[赛车模型](Web/design/Grid.blend)
 
-从学术环发车，经过学术会堂、水环东桥、田径场、南门广场和图书中心。云谷环线全长 2.678 公里，有 15 个路段、3 款赛车和 7 名 AI 对手。按 Enter 发车、W 加速、A / D 转向、S 刹车、Shift 使用氮气。车库右上角的「校园全景」可俯瞰赛道和切换地标，赛事设置可选择夜景或原来的雾岭公路。
+从学术环发车，经过学术会堂、水环东桥、田径场、南门广场和图书中心。云谷环线全长 2.482 公里，平均路宽 13.95 米。南门前的长直道可并排超车，西区改为高速长弯。三款赛车均可挑战七名 AI 对手。按 Enter 发车、W 加速、A / D 转向、S 刹车、Shift 使用氮气，G 切换过弯引导线。每次干净超车可补充 10% 氮气，每名对手每圈限一次。车库右上角的「校园全景」可俯瞰赛道和切换地标，赛事设置可选择夜景或原来的雾岭公路。
 
 [![云谷环线实机比赛，点击开赛](Preview/Web/YunguRace.jpg)](https://alrightlone.github.io/Car-Race/)
 
 [![西湖大学云谷校区全景与环线路径](Preview/Web/YunguTour.jpg)](Preview/Web/Yungu.jpg)
 
-校园采用 [Tesla-SHT 的 Westlake Yungu 3D](https://github.com/Tesla-SHT/westlake-yungu-3d) 非官方重建。保留原有校园布局，在东侧林间的草地区段上增加约 54 米的临时比赛垫和缓坡。仅供虚拟竞速，未经校方背书。模型和校园渲染图 © Open Campus 3D · Yungu Campus，[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)。地图 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)。[署名与改编说明](Web/campus/NOTICE.md)
+校园采用 [Tesla-SHT 的 Westlake Yungu 3D](https://github.com/Tesla-SHT/westlake-yungu-3d) 非官方重建。建筑和桥体保持原位。比赛时铺设加宽的临时路面，在东桥及水岸加设赛用桥面，并暂时隐藏占道的绿化和街道设施。进入校园全景可查看原貌。仅供虚拟竞速，未经校方背书。模型和校园渲染图 © Open Campus 3D · Yungu Campus，[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)。地图 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)。[署名与改编说明](Web/campus/NOTICE.md)
 
 离线游玩请下载根目录的 [index.html](index.html) 并双击打开。GitHub Pages 的 docs 版本使用分包加载，需要同目录的资源文件。
 

@@ -80,8 +80,73 @@ function mechanics() {
   assert.equal(duel.gap(trailer,leader),3)
 }
 
-// Sweep the corners of the largest vehicle envelope past all narrow bridges
-// and hairpins, including near-full drift and a car against either verge.
+function cleanPasses() {
+  const road={...straight, campus:true, halfWidth:()=>6.6}
+  function duel(track=road) {
+    const r=new Race(track,0,1,2)
+    r.cars=r.cars.slice(0,2)
+    r.order=r.cars.slice()
+    r.cars[1].reaction=Infinity
+    return r
+  }
+  function lineUp(r,lap=1,otherLap=lap) {
+    const [p,c]=r.cars
+    for (const [car,lapNum,at,v,x] of [[p,lap,100,34,2.25],[c,otherLap,106,24,-2.25]]) {
+      car.lap=lapNum
+      car.s=(lapNum-1)*road.length+at
+      Object.assign(car,{v,x,vx:0,wall:0,heading:0})
+    }
+  }
+  const race=duel()
+  const [p,c]=race.cars
+  assert.equal(race.cleanPassAt,-Infinity)
+  assert.equal(race.cleanPasses,0)
+  assert.equal(p.x,2.25)
+  assert.equal(c.x,-2.25)
+  lineUp(race)
+  const before=p.boost
+  advance(race,.8,{})
+  assert.ok(p.s>c.s && p.s<c.s+5)
+  assert.equal(race.cleanPasses,0,'Side-by-side is not a completed overtake')
+  advance(race,.6,{})
+  assert.equal(race.cleanPasses,1)
+  assert.ok(Math.abs(p.boost-before-.011*1.4-.1)<1e-7,'Only passive recharge and one 10% bonus')
+  const stamp=race.cleanPassAt
+  assert.ok(stamp>.8 && stamp<1.4)
+  lineUp(race)
+  advance(race,1.4,{})
+  assert.equal(race.cleanPassAt,stamp,'Repassing the same rival on this lap does not count')
+  lineUp(race,2,1)
+  advance(race,1.4,{})
+  assert.equal(race.cleanPasses,1,'A lapped rival does not count')
+  lineUp(race,2)
+  advance(race,1.4,{})
+  assert.equal(race.cleanPasses,2,'Same rival on the next lap can count')
+  const mountainDuel=duel(straight)
+  lineUp(mountainDuel)
+  advance(mountainDuel,1.4,{})
+  assert.equal(mountainDuel.cleanPasses,0)
+  const scrape=duel()
+  const driver=scrape.player
+  Object.assign(driver,{x:6,vx:.4,v:40})
+  scrape.boundary(driver)
+  assert.ok(driver.v>37 && driver.v<40,'A light brush costs less than 7.5%')
+  lineUp(scrape)
+  advance(scrape,2,{})
+  assert.equal(scrape.cleanPasses,0,'A recent scrape invalidates the pass')
+  const bump=duel()
+  lineUp(bump)
+  advance(bump,.8,{})
+  bump.player.x=bump.cars[1].x+.1
+  bump.contact(...bump.cars)
+  bump.player.x=2.25
+  advance(bump,2.6,{})
+  assert.equal(bump.cleanPasses,0,'Contact while side-by-side invalidates the pass')
+  assert.ok(bump.player.s>bump.cars[1].s+5)
+}
+
+// Sweep the corners of the largest vehicle envelope past all bridges and
+// bends, including near-full drift and a car against either verge.
 function checkCampusClearance(track) {
   const race = new Race(track)
   const road = race.road
@@ -177,7 +242,8 @@ function check(index,diff,mode,laps=1,track=mountain) {
   assert.equal(p.finishTime,finish)
   console.log(track.campus?'Yungu':'Mountain', specs[index].name, ['easy','normal','hard'][diff], ['full throttle','keyboard','pace'][mode],
     laps+'L', 'P'+p.rank, finish.toFixed(2)+'s', Math.round(peak*3.6)+'km/h',
-    swaps+' lead changes',walls+' wall hits')
+    swaps+' lead changes',walls+' wall hits',race.cleanPasses+' clean passes')
+  assert.ok(race.cleanPasses<=(track.campus?7*laps:0))
   return race
 }
 
@@ -187,6 +253,7 @@ if (process.argv.length>2) {
 }
 else {
   mechanics()
+  cleanPasses()
   checkCampusClearance(campus)
   for (const track of [mountain,campus]) {
     for (const model of [0,1,2]) {

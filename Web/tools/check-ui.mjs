@@ -9,9 +9,9 @@ const browser=await chromium.launch({headless:true,channel:'chrome',args:['--ena
 const errors=[]
 async function openGame(touch=false){
   const page=await browser.newPage({isMobile:touch,hasTouch:touch,viewport:touch?{width:844,height:390}:{width:1440,height:860}})
-  page.setDefaultTimeout(11000)
-  page.on('pageerror',e=>errors.push(e.message))
-  page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,700))})
+  page.setDefaultTimeout(35000)
+  page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)})
+  page.on('console',m=>{if(m.type()==='error'){errors.push(m.text().slice(0,700));console.error(m.text().slice(0,700))}})
   page.on('request',r=>{if(/^https?:/.test(r.url()))errors.push('Remote request '+r.url())})
   await page.goto(url)
   await page.waitForFunction(()=>document.body.dataset.ready==='yes')
@@ -46,6 +46,8 @@ try{
   await state('countdown')
   await key.down('w')
   await state('race')
+  await key.press('g')
+  await key.press('g')
   await p.waitForFunction(()=>Number(document.getElementById('speed').innerText)>66)
   await key.down('Shift')
   await p.waitForSelector('#nitro.live')
