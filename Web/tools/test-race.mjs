@@ -82,6 +82,59 @@ function mechanics() {
   assert.equal(duel.gap(trailer,leader),3)
 }
 
+function vehicleTraits() {
+  const field=new Race(campus).cars.slice(1)
+  assert.equal(field.length,7)
+  assert.ok(field.some(c=>c.spec.name==='Noctis X'))
+  assert.ok(field.some(c=>c.spec.name==='Arc One'))
+  const gallardo=solo(3), italia=solo(4), noctis=solo(5), arc=solo(6)
+  for (const r of [gallardo,italia,noctis]) {
+    r.player.v=45
+    advance(r,.1,{steer:1,drift:true})
+  }
+  assert.ok(italia.player.steer>gallardo.player.steer && gallardo.player.steer>noctis.player.steer)
+  for (const r of [gallardo,italia,noctis]) advance(r,.4,{steer:1,drift:true})
+  assert.ok(italia.player.drift>noctis.player.drift && noctis.player.drift>gallardo.player.drift)
+
+  const heavy=noctis.player, light=gallardo.player
+  Object.assign(heavy,{s:0,x:0,v:40,heading:0,vx:0})
+  Object.assign(light,{s:4.6,x:0,v:30,heading:0,vx:0})
+  noctis.contact(heavy,light)
+  assert.ok(40-heavy.v<light.v-30,'The heavier car should experience a smaller impulse response')
+  assert.ok(Math.abs((40-heavy.v)*heavy.spec.mass-(light.v-30))<1e-8)
+
+  const baseline=solo()
+  for (const r of [arc,baseline]) {
+    r.player.v=55
+    advance(r,1,{brake:1})
+  }
+  assert.ok(Math.abs(arc.player.boost-baseline.player.boost-.06)<1e-8)
+  arc.player.v=0
+  const before=arc.player.boost
+  advance(arc,1,{brake:1})
+  assert.ok(Math.abs(arc.player.boost-before-.011)<1e-8,'A stopped hybrid gets only passive recharge')
+}
+
+function customLaps() {
+  const tiny={...straight,length:90}
+  for (const [input,expected] of [[undefined,1],[0,1],[-5,1],[1.5,1],[NaN,1],[Infinity,1],
+    [Number.MAX_SAFE_INTEGER+1,1],[1000,999],[7,7],[123,123]]) {
+    assert.equal(new Race(tiny,0,1,input).laps,expected)
+  }
+  // Run the full counter to 999 on a small synthetic loop, including the
+  // last finish-line crossing. Longer tests below use real tracks with AI.
+  const marathon=new Race(tiny,6,1,999)
+  marathon.cars=[marathon.player]
+  marathon.order=marathon.cars.slice()
+  for (let i=0;i<1500/dt && !marathon.finished;i++) {
+    marathon.step(dt,{throttle:1})
+    assert.equal(marathon.player.lap,Math.min(marathon.player.lapTimes.length+1,999))
+  }
+  assert.equal(marathon.finished,true)
+  assert.equal(marathon.player.lapTimes.length,999)
+  assert.ok(Math.abs(marathon.player.lapTimes.reduce((a,b)=>a+b,0)-marathon.time)<1e-6)
+}
+
 function cleanPasses() {
   const road={...straight, campus:true, halfWidth:()=>6.6}
   function duel(track=road) {
@@ -261,6 +314,14 @@ function check(index,diff,mode,laps=1,track=mountain) {
   assert.equal(p.lap,laps)
   assert.equal(p.lapTimes.length,laps)
   assert.ok(Math.abs(p.lapTimes.reduce((a,b)=>a+b)-p.finishTime)<1e-6)
+  const finishers=race.order.filter(c=>c.finishTime!==null)
+  assert.equal(finishers[0].rank,1)
+  assert.equal(finishers[0].finishTime,Math.min(...finishers.map(c=>c.finishTime)))
+  assert.equal(p.rank,1+finishers.filter(c=>c.finishTime<p.finishTime).length)
+  for (const c of finishers) {
+    assert.equal(c.lapTimes.length,laps)
+    assert.ok(c.lapTimes.every(t=>t>0))
+  }
   const finish=race.time
   race.step(dt,{throttle:1})
   assert.equal(race.time,finish)
@@ -281,6 +342,8 @@ if (process.argv.length>2) {
 }
 else {
   mechanics()
+  vehicleTraits()
+  customLaps()
   cleanPasses()
   checkCircuitClearance(campus)
   for (const track of [mountain,campus,...locations.slice(2).map(destinationTrack)]) {
@@ -291,7 +354,7 @@ else {
       checkCircuitClearance(track)
       checkShoulder(track)
     }
-    for (const model of [0,1,2]) {
+    for (const model of specs.keys()) {
       const throttle=check(model,1,0,1,track)
       const keyboard=check(model,1,1,1,track)
       const pace=check(model,2,2,1,track)
@@ -303,4 +366,6 @@ else {
     assert.ok(check(0,2,1,1,track).player.rank>1)
     check(0,1,1,2,track)
   }
+  check(3,1,1,5,campus)
+  check(4,1,1,7,destinationTrack(locations.find(d=>d.id==='london')))
 }

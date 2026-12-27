@@ -45,7 +45,15 @@ function transfer(part,progress){
   }
   return transfers.get(part)
 }
-export async function loadAssets(progress,part='garage',result={images:{},models:{}}) {
+export async function loadAssets(progress,part='start',result={images:{},models:{}}) {
+  // New cars have their own cache key. Load them alongside the original garage.
+  if(part==='start'){
+    const fractions=[0,0]
+    await Promise.all(['garage','fleet'].map((key,i)=>loadAssets(v=>{
+      fractions[i]=v;progress((fractions[0]+fractions[1])*.5)
+    },key,result)))
+    return result
+  }
   const packed=await transfer(part,p=>progress(.85*p))
   const {images,models}=result
   const loader=new GLTFLoader(), textureLoader=new T.TextureLoader()

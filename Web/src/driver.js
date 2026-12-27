@@ -2,11 +2,10 @@ import * as T from 'three'
 import {clamp} from './track.js'
 import {canvasTexture} from './assets.js'
 
+import {palette} from './finishes.js'
+import {specs} from './race.js'
+
 const rad=Math.PI/180
-const paint=[0xff420f,0xe2e9f0,0x075cee]
-const trim=[0xff6830,0xf3b864,0x9fdb33]
-const accents=['#ff7c48','#eac179','#ceff30']
-const titles=['VESPER GT','STRADA RS','APEX R']
 const axis=new T.Vector3(0,Math.sin(18*rad),Math.cos(18*rad))
 function surface(width,height,origin,rotation,offset,map,view=false){
   const geometry=new T.PlaneGeometry(width,height)
@@ -81,22 +80,24 @@ export class Driver {
     }
     this.reset(0)
   }
-  reset(index){
+  reset(index,style=0){
+    const {base,trim,light}=palette(index,style)
+    this.displayColor=style===3?light:trim
     this.index=index;this.boostView=0
     this.root.visible=false
     this.look=this.rack=this.lean=this.pitch=this.bank=this.glance=0
     this.nextRear=-Infinity;this.reading=null
-    this.mats.Cab_Orange.color.set(paint[index])
-    this.mats.Cab_Stitch.color.set(trim[index])
-    this.mats.Cab_Stitch.emissive.set(trim[index])
-    this.mats.Cab_Mint.color.set(index===0?0x26d9cc:trim[index])
+    this.mats.Cab_Orange.color.set(base)
+    this.mats.Cab_Stitch.color.set(trim)
+    this.mats.Cab_Stitch.emissive.set(trim)
+    this.mats.Cab_Mint.color.set(style||index>=3?light:index===0?0x26d9cc:trim)
     this.mats.Cab_Mint.emissive.copy(this.mats.Cab_Mint.color)
   }
   dashboard(race){
     const p=race.player
     const canvas=this.gauge.image,c=canvas.getContext('2d')
     const speed=Math.round(p.v*3.6),rpm=Math.round(p.rpm/8200*36)
-    const color=accents[this.index]
+    const color=this.displayColor
     c.fillStyle='#06101c';c.fillRect(0,0,768,240)
     c.fillStyle='#1b2b33';c.fillRect(18,14,732,3)
     for(let i=0;i<36;i++){
@@ -111,7 +112,7 @@ export class Driver {
     c.strokeStyle=color;c.lineWidth=5
     c.beginPath();c.roundRect(449,67,87,100,11);c.stroke()
     text(p.gear,493,149,'italic 800 92px barlow-condensed, sans-serif',color)
-    text(titles[this.index],201,95,'italic 900 18px barlow, sans-serif',color)
+    text(specs[this.index].name.toUpperCase(),201,95,'italic 900 18px barlow, sans-serif',color)
     text('P'+p.rank+' / 8',206,140,'italic 700 34px barlow,sans-serif','#f2f5fb')
     text(p.brake>.18?'BRAKE':p.boosting?'BOOST':'N₂O',580,103,'italic 900 20px barlow, sans-serif',p.brake>.18?'#ff5136':'#87e7fa')
     c.fillStyle='#2b454f';c.fillRect(545,122,84,11)

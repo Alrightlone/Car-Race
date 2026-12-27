@@ -23,7 +23,7 @@ try{
   const state=mode=>p.waitForFunction(m=>document.body.dataset.mode===m,mode)
   const value=id=>p.locator('#'+id).innerText()
   await shot('Garage')
-  assert.equal(await p.locator('.choice img').count(),3)
+  assert.equal(await p.locator('.choice img').count(),7)
   await p.locator('.choice').nth(1).click()
   assert.match(await value('carName'),/STRADA/)
   await p.mouse.move(750,440)

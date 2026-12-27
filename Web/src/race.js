@@ -3,7 +3,11 @@
 export const specs = [
   { name: 'Vesper GT', top: 314, accel: 2.9, grip: 92, launch: 11.7 },
   { name: 'Strada RS', top: 300, accel: 3.1, grip: 98, launch: 10.9 },
-  { name: 'Apex R',    top: 328, accel: 2.7, grip: 88, launch: 12.2 }
+  { name: 'Apex R',    top: 328, accel: 2.7, grip: 88, launch: 12.2 },
+  { name: 'Gallardo',  top: 325, accel: 3.0, grip: 94, launch: 11.0, slide: .31 },
+  { name: '458 Italia', top: 325, accel: 3.4, grip: 97, launch: 9.65, slide: .45, response: 1.12 },
+  { name: 'Noctis X',  top: 298, accel: 3.2, grip: 99, launch: 10.6, slide: .34, response: .90, mass: 1.32 },
+  { name: 'Arc One',   top: 338, accel: 2.8, grip: 89, launch: 11.8, regen: .06 }
 ]
 
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n))
@@ -17,8 +21,8 @@ const gearLimits = [0, .205, .325, .455, .59, .733, .877, 1.03]
 const drivers = [
   ['Vega', 2, .98, -1.8, .24], ['Ito', 1, .95, 1.5, .19],
   ['Costa', 0, 1, -.7, .28], ['Chen', 2, .93, 2.6, .39],
-  ['Rossi', 1, .91, -2.9, .31], ['Park', 0, .96, 1.1, .42],
-  ['Nova', 2, .90, -1.4, .52]
+  ['Rossi', 5, .91, -2.9, .31], ['Park', 0, .96, 1.1, .42],
+  ['Nova', 6, .90, -1.4, .52]
 ]
 
 function createCar(id, grid, model, difficulty, campus) {
@@ -99,7 +103,7 @@ export class Race {
     this.gp = !!(track.gp??track.campus)
     this.destination = !!track.destination
     this.difficulty = difficulty
-    this.laps = laps
+    this.laps = Number.isSafeInteger(laps) ? clamp(laps,1,999) : 1
     this.time = 0
     this.finished = false
     this.cleanPassAt = -Infinity
@@ -288,15 +292,17 @@ export class Race {
     const steer = clamp(cmd.steer || 0,-1,1)
     const throttle = brake>.2 ? 0 : unit(cmd.throttle || 0)
     c.throttle = approach(c.throttle,throttle,dt*10)
-    c.steer = approach(c.steer,steer,dt*(steer===0 || steer*c.steer<0 ? 8.5 : 4.15))
+    c.steer = approach(c.steer,steer,dt*(steer===0 || steer*c.steer<0 ? 8.5 : 4.15)*(c.spec.response??1))
     const hand = cmd.drift && c.v>8
     const slide = hand ? unit((c.v-8)/16)*clamp(c.steer*1.7 + bend*18,-1,1) : 0
-    c.drift = approach(c.drift,slide*.39,dt*(hand?1.25:.92))
+    c.drift = approach(c.drift,slide*(c.spec.slide??.39),dt*(hand?1.25:.92))
     c.brake = hand ? Math.max(.65,brake) : brake
     c.impact = Math.max(0,c.impact-3.5*dt)
     c.wall = Math.max(0,c.wall-dt)
     c.boosting = !!cmd.boost && c.v>5 && c.wall<.1 && brake<.05 && !hand && c.boost>(c.boosting?0:.06)
-    c.boost = unit(c.boost+dt*(c.boosting ? -.222 : .011+.151*c.slipstream+.31*Math.abs(c.drift)))
+    // Hybrid recovery only captures energy under foot braking at speed.
+    const recovery=hand ? 0 : (c.spec.regen??0)*brake*unit((c.v-5)/25)
+    c.boost = unit(c.boost+dt*(c.boosting ? -.222 : .011+.151*c.slipstream+.31*Math.abs(c.drift)+recovery))
     const v = c.v, ratio = v/c.top
     const gear = c.gear
     if (gear<7 && ratio>gearLimits[gear]*.97) c.gear++
@@ -368,7 +374,7 @@ export class Race {
     c.drift *= .25
   }
 
-  // Rounded bumpers, equal mass impulse and positional correction. Separating
+  // Rounded bumpers, mass-weighted impulse and position correction. Separating
   // velocities only get positional correction, so contacts cannot add energy.
   contact(a,b) {
     const gap = this.gap(a,b)
@@ -397,19 +403,21 @@ export class Race {
       depth = overlapX
     }
     if (a===this.player || b===this.player) this.lastTouch=this.time
-    a.s-=ns*depth*.5
-    b.s+=ns*depth*.5
-    a.x-=nx*depth*.5
-    b.x+=nx*depth*.5
+    const massA=a.spec.mass??1, massB=b.spec.mass??1
+    const moveA=massB/(massA+massB), moveB=1-moveA
+    a.s-=ns*depth*moveA
+    b.s+=ns*depth*moveB
+    a.x-=nx*depth*moveA
+    b.x+=nx*depth*moveB
     this.boundary(a)
     this.boundary(b)
     const approachSpeed = (a.vx-b.vx)*nx + (a.v-b.v)*ns
     if (approachSpeed<=0) return
-    const impulse = approachSpeed*.56
-    a.vx-=nx*impulse
-    b.vx+=nx*impulse
-    a.v = Math.max(0,a.v-ns*impulse)
-    b.v = Math.max(0,b.v+ns*impulse)
+    const impulse = approachSpeed*1.12
+    a.vx-=nx*impulse*moveA
+    b.vx+=nx*impulse*moveB
+    a.v = Math.max(0,a.v-ns*impulse*moveA)
+    b.v = Math.max(0,b.v+ns*impulse*moveB)
     const hit = unit(approachSpeed/13)
     a.impact = Math.max(a.impact,hit)
     b.impact = Math.max(b.impact,hit)

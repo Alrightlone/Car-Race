@@ -2,7 +2,10 @@
 // The only source material is combustion pulses and filtered random noise.
 const clamp = x => Math.min(1, Math.max(0, x))
 const rpmBase = 4200
-const banks = ['LRLLRLRR', 'LRLRLR', 'LRLRLRLRLR']
+const banks = [
+  ['LRLLRLRR',17], ['LRLRLR',11], ['LRLRLRLRLR',6], ['LRLRLRLRLR',13],
+  ['LRLRLRLR',8], ['LRRLRLLR',23], ['LRLRLR',5]
+]
 const rand = () => Math.random() * 2 - 1
 
 function motor(ctx, model) {
@@ -11,7 +14,7 @@ function motor(ctx, model) {
   const cycle = 960, n = 72 * cycle
   const buf = ctx.createBuffer(1, n, cycle * rpmBase / 120)
   const wave = buf.getChannelData(0)
-  const order = banks[model], spacing = cycle / order.length
+  const [order, lag] = banks[model], spacing = cycle / order.length
   const pulse = new Float32Array(410)
   for (let i = 0; i < pulse.length; i++) {
     const pressure = Math.exp(-i / 49) - Math.exp(-i / 4)
@@ -23,7 +26,7 @@ function motor(ctx, model) {
   for (let offset = 0; offset < n; offset += cycle) {
     for (let j = 0; j < order.length; j++) {
       const side = order[j] === 'L' ? 1 : -1
-      const delay = side * [17, 11, 6][model] + 2.7 * rand()
+      const delay = side * lag + 2.7 * rand()
       const t = Math.round(offset + j * spacing + delay)
       const strength = 1 + .29 * side + .26 * rand() + .16 * Math.cos(j * 3.7)
       for (let i = 0; i < pulse.length; i++) {
@@ -34,6 +37,10 @@ function motor(ctx, model) {
   const mean = wave.reduce((sum, x) => sum + x, 0) / n
   const rms = Math.sqrt(wave.reduce((sum, x) => sum + (x - mean) ** 2, 0) / n)
   for (let i = 0; i < n; i++) wave[i] = (wave[i] - mean) * (.2 / rms)
+  if(model===6){
+    // Harmonics of the rear electric motor, synchronised to the loop boundary.
+    for(let i=0;i<n;i++)wave[i]+=.026*Math.sin(i*2*Math.PI*17/cycle)+.012*Math.sin(i*2*Math.PI*34/cycle)
+  }
   return buf
 }
 

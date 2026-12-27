@@ -32,11 +32,12 @@ const campusRoute = JSON.parse(read('campus/route.json','utf8'))
 assets['yungu.gz']=gzipSync(JSON.stringify(campusRoute))
 // Identical geometry for the portable game and the static site. The web build
 // downloads the stage and two levels of campus detail independently.
-const bundle={garage:{},valley:{},base:{},detail:{},giza:{},london:{},kamakura:{}}
+const bundle={garage:{},fleet:{},valley:{},base:{},detail:{},giza:{},london:{},kamakura:{}}
 bundle.valley['horizon.webp']=read('campus/sky/day.webp')
 bundle.valley['overcast.webp']=read('campus/sky/snow.webp')
 for(const [key,bytes] of Object.entries(assets)){
   if(key==='CliffN.jpg')continue
+  if(/^car[3-6]\.glb\.gz$/.test(key)){bundle.fleet[key]=bytes;continue}
   const destination={'Giza.glb.gz':'giza','BigBen.glb.gz':'london','Pagoda.glb.gz':'kamakura'}[key]
   if(destination){bundle[destination][key]=bytes;continue}
   const group=/^(heights|Cliff|Grass|Gravel|Meadow|Oak|Pine|Rock|forest)/.test(key)?'valley':'garage'
@@ -62,6 +63,7 @@ const result=await build({entryPoints:['src/main.js'],bundle:true,write:false,mi
 let licenses=['three/LICENSE','@fontsource/barlow/LICENSE','@fontsource/barlow-condensed/LICENSE'].map(x=>read('node_modules/'+x,'utf8')).join('\n')
 
 licenses+='\n'+['LICENSE','LICENSES/CC-BY-SA-4.0.txt','LICENSES/Apache-2.0.txt','NOTICE.md'].map(n=>read('campus/'+n,'utf8')).join('\n')
+licenses+='\n'+['Vehicle-Credits.md','Lamborghini-Credits.md'].map(n=>read('design/'+n,'utf8')).join('\n')
 const baseHTML=read('src/game.html','utf8').replace('/*styles*/',()=>fonts+'\n'+read('src/style.css','utf8'))
 function html(campus){
  return baseHTML.replace('<!--game-->',()=>'<script>window.SITE='+JSON.stringify(campus)+';</script>\n<script>'+result.outputFiles[0].text+'</script>\n<!--\n'+licenses.replaceAll('-->','-- >')+'\n-->')

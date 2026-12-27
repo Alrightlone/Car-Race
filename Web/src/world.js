@@ -83,7 +83,10 @@ export class World{
     const resources=new Set(),shared=new Set(Object.values(this.assets.images))
     for(const source of Object.values(this.assets.models))source.traverse(o=>{
       if(o.geometry)shared.add(o.geometry)
-      if(o.material)shared.add(o.material)
+      if(o.material){
+        shared.add(o.material)
+        for(const v of Object.values(o.material))if(v?.isTexture)shared.add(v)
+      }
     })
     const release=object=>object.traverse(o=>{
       if(o.geometry)resources.add(o.geometry)
@@ -101,9 +104,9 @@ export class World{
     this.sun.shadow.dispose()
     this.surroundings?.optics.dispose();this.campus?.optics.dispose()
   }
-  reset(race){
+  reset(race,style=0){
     this.props?.(true)
-    this.driver.reset(race.player.model)
+    this.driver.reset(race.player.model,style)
     for(let c of this.cars)this.scene.remove(c.root)
     if(!this.pool)this.pool=new Map()
     this.cars=race.cars.map(c=>{
@@ -114,6 +117,7 @@ export class World{
         this.pool.set(key,car)
       }
       let model=this.pool.get(key)
+      if(!c.id)model.setPaint(style)
       this.scene.add(model.root)
       return model
     })

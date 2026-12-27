@@ -49,7 +49,7 @@
     </nav>
   </header>
   <div class="identity">
-    <div class="eyebrow"><i></i>选择赛车 <em id="serial">01</em><span>/</span><b>03</b></div>
+    <div class="eyebrow"><i></i>选择赛车 <em id="serial">01</em><span>/</span><b id="totalCars">07</b></div>
     <h1 id="carName">VESPER <i>GT</i></h1>
     <p id="type"></p>
     <div class="stats">
@@ -57,9 +57,17 @@
       <div><label>零百加速</label><strong id="accel"></strong><small>S</small><div class="meter"><i></i></div></div>
       <div><label>抓地力</label><strong id="grip"></strong><small>/ 100</small><div class="meter"><i></i></div></div>
     </div>
+    <div class="finish">
+      <div class="paintCaption">车身涂装 <b id="paintName" aria-live="polite"></b></div>
+      <div id="paints" role="group" aria-label="车身涂装"></div>
+    </div>
   </div>
   <div class="rail">
-    <div id="choices" role="group" aria-label="选择赛车"></div>
+    <div class="fleet">
+      <button id="previousCar" aria-label="上一辆赛车"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+      <div id="choices" role="group" aria-label="选择赛车"></div>
+      <button id="nextCar" aria-label="下一辆赛车"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+    </div>
     <button id="event" aria-label="设置赛事">
       <svg id="outline" viewBox="-5 -5 110 110"><path/></svg>
       <span><b><span id="trackName">云谷环线</span><svg><use href="#tune"/></svg></b><small id="details"></small></span>
@@ -69,7 +77,7 @@
   <footer>
     <div class="hints"><span><kbd>←</kbd><kbd>→</kbd>切换赛车</span><span><svg><use href="#mouse"/></svg>拖动旋转</span></div>
     <span class="touchHint">左右滑动旋转赛车</span>
-    <button id="credits">场景署名 ↗</button><div class="record">个人最佳 <b id="best">--:--.---</b></div>
+    <button id="credits">素材署名 ↗</button><div class="record">个人最佳 <b id="best">--:--.---</b></div>
     <button id="seat" title="切换起跑视角 (C)"><svg><use href="#camera"/></svg><span id="currentSeat">驾驶席</span><kbd>C</kbd></button>
   </footer>
 </section>

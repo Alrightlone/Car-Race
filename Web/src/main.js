@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {campusScene} from './campus.js'
 import {loadAssets,loadCampus,warmCampus} from './assets.js'
+import {garageCars,finishes,palette} from './finishes.js'
 import {Stage} from './stage.js'
 import {locations,destinationTrack} from './destinations.js'
 import {World} from './world.js'
@@ -12,16 +13,24 @@ import {GameAudio} from './audio.js'
 
 const $=id=>document.getElementById(id)
 const audio=new GameAudio()
-let options={line:1,model:0,course:0,evening:2,difficulty:1,laps:1,quality:matchMedia("(pointer:coarse)").matches?0:1,mute:false,camera:1}
+let options={line:1,model:0,paint:0,course:0,evening:2,difficulty:1,laps:1,quality:matchMedia("(pointer:coarse)").matches?0:1,mute:false,camera:1}
 function read(k){try{return JSON.parse(localStorage.getItem('mistline.v1.'+k))}catch{return null}}
 function write(k,v){try{localStorage.setItem('mistline.v1.'+k,JSON.stringify(v))}catch{}}
 Object.assign(options,read('config')||{})
 const cameras=['跟车','驾驶席','远景','车头']
 const shortcut=new URLSearchParams(location.search)
+const carId=garageCars.findIndex(c=>c.id===shortcut.get('car'))
+const paintId=finishes.findIndex(c=>c.id===shortcut.get('paint'))
+if(carId>=0)options.model=carId
+if(paintId>=0)options.paint=paintId
+if(!Number.isInteger(options.model)||!specs[options.model])options.model=0
+if(!Number.isInteger(options.paint)||!finishes[options.paint])options.paint=0
+if(!Number.isInteger(options.laps)||options.laps<1||options.laps>999)options.laps=1
 const direct=locations.findIndex(loc=>loc.id===shortcut.get('track'))
 if(direct>=0)options.course=direct
 if(!locations[options.course])options.course=0
 if(shortcut.get('view')==='driver')options.camera=1
+if(shortcut.get('view')==='chase')options.camera=0
 function persist(){write('config',options)}
 function time(t){
   if(t==null)return '--:--.---'
@@ -34,17 +43,37 @@ function resize(){
   let scale=Math.min(devicePixelRatio, (options.quality?2070:1350)/innerWidth,(options.quality?1270:813)/innerHeight)
   renderer.setPixelRatio(scale);renderer.setSize(innerWidth,innerHeight,false)
 }
+function paintCar(style,quiet=false){
+  options.paint=style
+  stage.cars[options.model].setPaint(style)
+  $('paintName').textContent=finishes[style].name
+  Array.from($('paints').children).forEach((button,i)=>{
+    const colors=palette(options.model,i)
+    button.setAttribute('aria-pressed',i===style)
+    button.style.setProperty('--base',colors.base)
+    button.style.setProperty('--stripe',colors.second||colors.base)
+    button.style.setProperty('--trim',i?colors.trim:colors.base)
+  })
+  if(!quiet){persist();audio.cue('select')}
+}
+function centerCard(smooth){
+  const row=$('choices'),card=row.children[options.model]
+  if(!card||!row.clientWidth)return
+  row.scrollTo({left:card.offsetLeft+(card.offsetWidth-row.clientWidth)*.5,behavior:smooth?'smooth':'instant'})
+}
 function choose(n,quiet=false){
-  n=(n+3)%3
+  n=(n+specs.length)%specs.length
   options.model=n;persist()
   if(!quiet){stage.select(n);audio.cue('select')}
-  let spec=specs[n],parts=spec.name.toUpperCase().split(' ')
-  $('carName').innerHTML=parts[0]+' <i>'+parts[1]+'</i>'
-  $('serial').textContent='0'+(n+1)
-  $('type').innerHTML=['均衡型<i></i>双涡轮 V8<i></i>后轮驱动','操控型<i></i>水平对置六缸<i></i>四轮驱动','极速型<i></i>自然吸气 V10<i></i>后轮驱动'][n]
+  paintCar(options.paint,true)
+  const spec=specs[n],parts=spec.name.toUpperCase().split(' ')
+  $('carName').innerHTML=parts.length===1?parts[0]:parts[0]+' <i>'+parts[1]+'</i>'
+  $('serial').textContent=String(n+1).padStart(2,'0')
+  $('type').innerHTML=garageCars[n].type.split(' · ').join('<i></i>')
   $('top').textContent=spec.top;$('grip').textContent=spec.grip;$('accel').textContent=spec.accel.toFixed(1)
   document.querySelectorAll('.meter i').forEach((e,i)=>e.style.width=([spec.top/356,(5.5-spec.accel)/3.2,spec.grip/100][i]*100)+'%')
   document.querySelectorAll('.choice').forEach((e,i)=>e.setAttribute('aria-pressed',i===n))
+  centerCard(!quiet)
   $('best').textContent=time(read(bestKey()))
   $('details').textContent=(track.length/1000).toFixed(2)+' KM　·　'+options.laps+' 圈　·　'+['新手','标准','专业'][options.difficulty]
 }
@@ -74,7 +103,7 @@ function setCourse(){
   $('edition').textContent=locations[options.course].location
   syncSeat()
   document.body.dataset.campus=String(track.campus)
-  $('credits').hidden=$('visit').hidden=!track.campus
+  $('visit').hidden=!track.campus
   if(track.campus&&document.body.dataset.ready==='yes')warmCampus()
   hud=new HUD(track,track.map,time)
   const px=track.map
@@ -82,8 +111,19 @@ function setCourse(){
  }
 function garage(){
   setCourse()
+  $('totalCars').textContent=String(specs.length).padStart(2,'0')
+  $('previousCar').onclick=()=>choose(options.model-1)
+  $('nextCar').onclick=()=>choose(options.model+1)
+  finishes.forEach((finish,i)=>{
+    const b=document.createElement('button')
+    b.title=finish.name;b.setAttribute('aria-label',finish.name)
+    b.innerHTML='<i></i><span>'+finish.short+'</span>'
+    b.onclick=()=>{b.blur();paintCar(i)}
+    $('paints').appendChild(b)
+  })
   specs.forEach((spec,i)=>{
     const b=document.createElement('button')
+    b.title=spec.name+' · '+garageCars[i].type+' ('+(i+1)+')'
     b.className='choice';b.innerHTML='<img alt="" src="'+stage.previews[i]+'"><b>'+spec.name.toUpperCase()+'</b><svg><use href="#check"/></svg>'
     b.onclick=()=>{b.blur();choose(i)}
     $('choices').appendChild(b)
@@ -219,7 +259,7 @@ async function start(origin){
     }
     $('bar').firstChild.style.width='100%'
     race=new Race(track,options.model,options.difficulty,options.laps)
-    world.reset(race);hud.reset()
+    world.reset(race,options.paint);hud.reset()
     world.render(race,0,options.camera,false,!options.quality,3)
     acc=0;countdown=3;audio.cue('tick')
     setMode('countdown');hud.draw(race,mode,countdown)
@@ -233,7 +273,7 @@ async function start(origin){
 }
 function help(){
   const rows=[
-    ['加速 / 刹车','W','S','↑','↓'],['左转 / 右转','A','D','←','→'],['手刹漂移','空格'],['氮气加速','Shift'],
+    ['车库选车 / 切换涂装','1–7','Z'],['加速 / 刹车','W','S','↑','↓'],['左转 / 右转','A','D','←','→'],['手刹漂移','空格'],['氮气加速','Shift'],
     ['切换视角 / 按住后视','C','B'],['驾驶席 / 跟车','V'],['按住向左 / 右看','Q','E'],['过弯引导线','G'],['回到路中','R'],['暂停 / 继续','Esc','P'],['切换校园光景','T'],['静音 / 全屏','M','F']
   ]
   panel('help','操作说明',rows.map(([s,...keys])=>'<div class="row">'+s+'<span>'+keys.map(k=>'<kbd>'+k+'</kbd>').join('')+'</span></div>').join('')+
@@ -251,20 +291,54 @@ function settings(){
     }
     return '<button data-setting="'+k+'" data-val="'+val+'" class="'+(val===temp[k]?'selected':'')+'">'+word+'</button>'
   }).join('')+'</div></div>').join('')+'</div><p class="note" id="courseInfo"></p><button class="primary" id="save">确认设置</button>')
+  const lapRow=$('config-laps')
+  lapRow.querySelector('p').innerHTML='<label for="lapInput">比赛圈数</label> <span id="lapHelp">自定义 1–999 圈</span>'
+  lapRow.lastElementChild.insertAdjacentHTML('beforeend',`
+    <div class="stepper">
+      <button id="less" aria-label="减少一圈">−</button>
+      <input id="lapInput" type="number" min="1" max="999" step="1" inputmode="numeric" required aria-label="自定义圈数" aria-describedby="lapHelp" value="${temp.laps}">
+      <button id="more" aria-label="增加一圈">+</button>
+    </div>`)
+  const field=$('lapInput')
+  function syncLaps(){
+    const valid=field.validity.valid&&Number.isInteger(field.valueAsNumber)
+    temp.laps=valid?field.valueAsNumber:null
+    field.setAttribute('aria-invalid',!valid)
+    $('lapHelp').textContent=valid?'自定义 1–999 圈':'请输入 1–999 的整数'
+    $('less').disabled=temp.laps===1
+    $('more').disabled=temp.laps===999
+    for(let b of lapRow.querySelectorAll('[data-val]'))b.classList.toggle('selected',Number(b.dataset.val)===temp.laps)
+    describe()
+  }
+  field.oninput=syncLaps
+  field.onfocus=()=>field.select()
+  function adjust(delta){
+    field.value=clamp((temp.laps??options.laps)+delta,1,999)
+    syncLaps();audio.cue('select')
+  }
+  $('less').onclick=()=>adjust(-1)
+  $('more').onclick=()=>adjust(1)
   function describe(){
     const circuit=tracks[temp.course]
     $('config-line').hidden=!circuit.gp
     $('config-evening').hidden=!circuit.campus
     const loc=locations[temp.course]
-    $('courseInfo').textContent=loc.tag+'　·　'+loc.detail+'　·　8 车同场'
+    const distance=temp.laps?'　·　全程 '+(circuit.length*temp.laps/1000).toFixed(2)+' km':''
+    $('courseInfo').textContent=loc.tag+'　·　'+loc.detail+'　·　8 车同场'+distance
   }
-  describe()
+  syncLaps()
   document.querySelectorAll('[data-setting]').forEach(b=>b.onclick=()=>{
-    temp[b.dataset.setting]=Number(b.dataset.val);describe()
-    for(let btn of b.parentNode.children)btn.classList.toggle('selected',btn===b)
+    if(b.dataset.setting==='laps'){
+      field.value=b.dataset.val;syncLaps()
+    }else{
+      temp[b.dataset.setting]=Number(b.dataset.val);describe()
+      for(let btn of b.parentNode.children)btn.classList.toggle('selected',btn===b)
+    }
     audio.cue('select')
   })
   $('save').onclick=()=>{
+    syncLaps()
+    if(!temp.laps){field.focus();return}
     temp.mute=options.mute;options=temp;setCourse();choose(options.model,true)
     resize();hidePanel();audio.cue('confirm')
   }
@@ -293,7 +367,7 @@ function finish(){
   $('retry').onclick=start;$('leave').onclick=back
 }
 function events(){
-  addEventListener('resize',resize)
+  addEventListener('resize',()=>{resize();centerCard(false)})
   addEventListener('blur',()=>{release();pause()})
   document.addEventListener('visibilitychange',()=>{if(document.hidden){release();pause()}})
   document.addEventListener('fullscreenchange',()=>{
@@ -313,7 +387,11 @@ function events(){
     guide.zoom=clamp(guide.zoom*Math.exp(e.deltaY*.0014),.18,1.65)
   }
   $('credits').onclick=()=>{
-    panel('credits','云谷校区',`<p class="note">校园模型来自 <a href="https://github.com/Tesla-SHT/westlake-yungu-3d" target="_blank" rel="noopener">Open Campus 3D · Yungu Campus</a>，由 Tesla-SHT 发布。建筑和水系保留原模型布局。比赛时临时加宽路面、跨越水岸并隐藏占道绿化与设施。全景中可查看校园原貌。</p>
+    panel('credits','素材署名',`<h3>赛车</h3>
+    <p class="note"><a href="https://sketchfab.com/3d-models/lamborghini-gallardo-2010-ff0eb2242d0e42eb8b7034b4db639e56" target="_blank" rel="noopener">Lamborghini Gallardo 2010</a> · Artem P<br>
+    <a href="https://threejs.org/examples/webgl_materials_car.html" target="_blank" rel="noopener">Ferrari 458 Italia</a> · vicent091036，经 Three.js 示例提供。</p>
+    <p class="note">两款模型按 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> 使用。经 Blender 优化网格、材质、轮组和灯光。驾驶舱通用，性能为游戏设定。车款与主题涂装均为非官方制作。</p>
+    <h3>云谷校区</h3><p class="note">校园模型来自 <a href="https://github.com/Tesla-SHT/westlake-yungu-3d" target="_blank" rel="noopener">Open Campus 3D · Yungu Campus</a>，由 Tesla-SHT 发布。建筑和水系保留原模型布局。比赛时临时加宽路面、跨越水岸并隐藏占道绿化与设施。全景中可查看校园原貌。</p>
     <p class="note">校园场景与渲染图按 <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a> 共享。地图 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>，ODbL 1.0。Contains modified Copernicus Sentinel data 2026. Terrain from Mapzen / Tilezen.</p>
     <p class="note">校园为非官方重建，尺寸含估算。仅作虚拟游戏，未经学校背书。<a href="https://github.com/Alrightlone/Car-Race/tree/main/Web/campus" target="_blank" rel="noopener">素材与授权</a></p><button class="primary" id="ok">返回车库</button>`)
     $('ok').onclick=dismiss
@@ -350,6 +428,11 @@ function events(){
   addEventListener('keydown',e=>{
     if(e.metaKey||e.ctrlKey||e.altKey)return
     const code=e.code
+    if(e.target instanceof HTMLInputElement){
+      if(code==='Escape')dismiss()
+      if(code==='Enter'||code==='NumpadEnter'){e.preventDefault();if(!e.repeat)$('save').click()}
+      return
+    }
     if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(code))e.preventDefault()
     if(code==='Tab')tabbing=true
     if(e.repeat)return
@@ -374,7 +457,7 @@ function events(){
       if(tabbing && document.activeElement instanceof HTMLButtonElement && document.activeElement.matches(':focus-visible') && (!modal||$('overlay').contains(document.activeElement)))return document.activeElement.click()
       if(modal==='settings')$('save').click()
       else if(modal==='pause')resume()
-      else if(modal==='help')dismiss()
+      else if(modal==='help'||modal==='credits')dismiss()
       else if(modal==='finish'||mode==='garage')start()
       return
     }
@@ -386,7 +469,8 @@ function events(){
       if(code==='BracketRight')changeTrack(1)
       if(code==='ArrowLeft'||code==='KeyA')choose(options.model-1)
       if(code==='ArrowRight'||code==='KeyD')choose(options.model+1)
-      if(/^Digit[123]$/.test(code))choose(+code.slice(-1)-1)
+      if(/^Digit[1-7]$/.test(code))choose(+code.slice(-1)-1)
+      if(code==='KeyZ')paintCar((options.paint+1)%finishes.length)
     }else if(active()||mode==='loading'){
       if(code==='KeyC')changeCamera()
       if(code==='KeyG'&&track.gp&&active()){

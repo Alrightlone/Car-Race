@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {canvasTexture} from './assets.js'
 
-const paints=[0xff4511,0xe9eff4,0x075eee]
+import {garageCars,palette,coat} from './finishes.js'
 const liveries=[0,0x0babb6,0xffbd0c,0xe7ebf1,0x7d38eb,0xd40d32,0x137aff,0x82cb20]
 let aoTexture,haloMap
 function carShadow(){
@@ -32,17 +32,18 @@ export function halo(color,w,h,opacity){
 }
 export function vehicle(assets,model,id=0){
   const root=new T.Group(),body=assets.models['car'+model].clone(),wheels=[],brakes=[],lamps=[],jets=[]
+  const spec=garageCars[model],heads=[]
   const mats=new Map()
   body.traverse(n=>{
     if(/^Wheel(F|R)[LR]$/.test(n.name))wheels.push({node:n,base:n.quaternion.clone(),front:n.name[5]==='F'})
     if(!n.isMesh)return
-    n.castShadow=true;n.receiveShadow=true
+    n.castShadow=!n.material.transparent;n.receiveShadow=true
     const key=n.material.name
     if(!mats.has(key)){
       let old=n.material,m=old.clone()
       if(key==='Car_Paint'){
         if(!m.isMeshPhysicalMaterial)m=new T.MeshPhysicalMaterial()
-        m.color.set(id?liveries[id]:paints[model])
+        m.color.set(id?liveries[id]:spec.base)
         m.metalness=.48;m.roughness=.19;m.clearcoat=1;m.clearcoatRoughness=.06
       }
       if(key==='Car_Glass'){
@@ -50,7 +51,7 @@ export function vehicle(assets,model,id=0){
         m.transparent=false;m.opacity=1
         if(m.isMeshPhysicalMaterial){m.transmission=0;m.clearcoat=.6}
       }
-      if(key==='Car_LED'){m.emissive.set(0xd4ebff);m.emissiveIntensity=5.8}
+      if(key==='Car_LED'){m.emissive.set(spec.light);m.emissiveIntensity=5.8}
       if(key==='Car_Tail'){m.emissive.set(0xff0801);m.emissiveIntensity=2.4}
       if(key==='Car_Stop'){m.emissive.set(0xff0902);m.emissiveIntensity=.2;brakes.push(m)}
       if(/Rubber|Interior/.test(key)){m.envMapIntensity=.52;m.roughness=.7}
@@ -60,23 +61,37 @@ export function vehicle(assets,model,id=0){
     }
     n.material=mats.get(key)
   })
+  const paint=mats.get('Car_Paint'),accent=mats.get('Car_Accent'),energy=mats.get('Car_Energy')
+  const factoryAccent=accent?.color.clone(),applyPaint=id?null:coat(paint)
+  const setPaint=(style=0)=>{
+    const colors=palette(model,style)
+    applyPaint(style,colors)
+    // Gallardo's black trim also covers the wipers and headlamp housings.
+    if(accent&&model!==3)accent.color.set(style?colors.trim:factoryAccent)
+    for(const mat of [mats.get('Car_LED'),energy])if(mat)mat.emissive.set(colors.light)
+    for(const light of heads)light.material.color.set(colors.light)
+  }
   for(let side of [-1,1]){
-    let head=halo(0xc7e9ff,.74,.46,.43)
-    head.position.set(side*[.675,.67,.71][model],[.606,.653,.584][model],[-2.135,-2.258,-2.08][model])
-    let line=halo(0xdbf6ff,1.48,.075,.52); line.position.copy(head.position)
+    const place=(obj,[x,y,z])=>obj.position.set(side*x,y,z)
+    let head=halo(spec.light,.74,.46,.43)
+    place(head,spec.head)
+    let line=halo(spec.light,1.48,.075,.52); line.position.copy(head.position)
+    heads.push(head,line)
     let tail=halo(0xff1b06,.95,.38,.33)
-    tail.position.set(side*[.667,.69,.704][model],[.731,.7,.69][model],[2.232,2.35,2.2][model]);lamps.push(tail)
+    place(tail,spec.tail);lamps.push(tail)
     let jet=halo(0x54caef,.44,.54,.9)
-    jet.position.set(side*[.647,.627,.156][model],.301,[2.26,2.36,2.24][model]);jet.visible=false;jets.push(jet)
+    place(jet,spec.jet);jet.visible=false;jets.push(jet)
     body.add(head,line,tail,jet)
   }
+  if(!id)setPaint()
   root.add(body,carShadow())
   const rx=new T.Quaternion(),ry=new T.Quaternion(),X=new T.Vector3(1,0,0),Y=new T.Vector3(0,1,0)
-  let spin=0
+  const spin=[0,0]
   const animate=(c,dt)=>{
-    spin=(spin-c.v*dt/.346)%(Math.PI*2)
-    rx.setFromAxisAngle(X,spin);ry.setFromAxisAngle(Y,-c.steer*.255)
+    for(let i=0;i<2;i++)spin[i]=(spin[i]-c.v*dt/spec.radius[i])%(Math.PI*2)
+    ry.setFromAxisAngle(Y,-c.steer*.255)
     for(let wheel of wheels){
+      rx.setFromAxisAngle(X,spin[wheel.front?0:1])
       wheel.node.quaternion.copy(wheel.base).premultiply(rx)
       if(wheel.front)wheel.node.quaternion.premultiply(ry)
     }
@@ -87,7 +102,7 @@ export function vehicle(assets,model,id=0){
     body.rotation.z=(c.steer*.032+c.drift*.035)*Math.min(1,c.v/20)
     body.rotation.x=c.throttle*.008-b*.016
   }
-  return {root,body,animate}
+  return {root,body,animate,setPaint}
 }
 
 // A moving wide-angle reflection probe. Project its view into the top coat
@@ -100,11 +115,16 @@ export class Reflections{
     this.active={value:0}
   }
   attach(car){
+    const attached=new Set()
     car.body.traverse(n=>{
       if(!n.isMesh||!['Car_Glass','Car_Paint'].includes(n.material.name))return
       const mat=n.material
+      if(attached.has(mat))return
+      attached.add(mat)
       const glass=mat.name==='Car_Glass'
-      mat.onBeforeCompile=s=>{
+      const previous=mat.onBeforeCompile
+      mat.onBeforeCompile=(s,renderer)=>{
+        previous.call(mat,s,renderer)
         s.uniforms.viewProbe={value:this.target.texture}
         s.uniforms.probeMatrix={value:this.matrix}
         s.uniforms.probeMix=this.active

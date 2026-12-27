@@ -380,3 +380,86 @@ body[data-view="1"]:not(.rear) #count{top:24vh;font-size:7em}
   #seat kbd{display:none}
   body[data-view="1"]:not(.rear) #clean,body[data-view="1"]:not(.rear) #draft{bottom:35%}
 }
+
+/* Bodywork and the scrollable car selector */
+.identity{top:42%}
+.stats{margin-top:2.1em;gap:.9em}
+.finish{margin-top:1.86em;width:19.4em}
+.paintCaption{display:flex;align-items:center;justify-content:space-between;letter-spacing:.1em;font-size:.91em;color:#d9dee6}
+.paintCaption b{color:var(--lime);font-weight:650;letter-spacing:.055em}
+#paints{display:grid;grid-template-columns:repeat(6,1fr);gap:.34em;margin-top:.54em}
+#paints button{padding:.25em 0 .12em;min-width:0;display:grid;gap:.48em;justify-items:center}
+#paints i{width:84%;height:1.3em;border:1px solid #fff5;border-radius:.14em;transform:skew(-15deg);box-shadow:0 1px 5px #0009;background:linear-gradient(165deg,#fff5,transparent 45%,#0003 80%),linear-gradient(90deg,var(--base) 57%,var(--stripe) 57% 76%,var(--trim) 76%)}
+#paints button[aria-pressed=true] i{border-color:#0009;outline:2px solid var(--lime);outline-offset:1px}
+#paints button[aria-pressed=true] span{color:var(--lime)}
+#paints button:hover i{transform:translateY(-2px) skew(-15deg)}
+#paints span{font-size:.78em;color:#d3d9e1;text-shadow:0 1px 3px #000}
+.fleet{display:flex;align-items:center;gap:.65vw;width:48vw;flex:none}
+.fleet>button{display:grid;place-items:center;height:4.3em;width:2.2vw;flex:none;border-radius:.35em;background:#111924aa;border:1px solid #ffffff2e}
+.fleet>button:hover{color:var(--lime);border-color:currentColor}
+#choices{--gap:.68vw;gap:var(--gap);position:relative;width:auto;flex:1;min-width:0;overflow-x:auto;pointer-events:auto;touch-action:pan-x;scrollbar-width:none;scroll-snap-type:x mandatory;overscroll-behavior-x:contain}
+#choices::-webkit-scrollbar{display:none}
+.choice{flex:0 0 calc((100% - 3*var(--gap))/4);height:min(7.45vw,14vh);scroll-snap-align:start}
+.choice b{font-size:.91em;bottom:9%}
+.choice:focus-visible{outline-offset:-4px}
+.choice svg:not(.defs){width:1em;height:1em;bottom:10%;right:.55em}
+.choice img{width:100%;left:0;top:1%;height:76%}
+#credits{margin-right:13vw}
+body[data-campus=false] .record{left:66%}
+#lapHelp{margin-left:.56em;letter-spacing:.02em;font-weight:500;color:#acb8ca}
+#config-laps:has([aria-invalid=true]) #lapHelp{color:#ff996f}
+.stepper{display:flex;align-items:stretch;background:#090e16;border:1px solid #ffffff49;border-radius:.34em}
+.stepper:focus-within{border-color:var(--lime)}
+#raceConfig .stepper button{font:600 1.36em barlow;line-height:1;width:1.93em;padding:0;border:0;background:#ffffff0b}
+#raceConfig .stepper button:hover{background:#ffffff22}
+.stepper button:disabled{color:#627082;cursor:default}
+#lapInput{user-select:text;-webkit-user-select:text;touch-action:manipulation;appearance:textfield;-moz-appearance:textfield;width:3.35em;background:transparent;text-align:center;color:var(--lime);font:italic 700 1.22em barlow;border:0;padding:0;outline:0}
+#lapInput::-webkit-inner-spin-button,#lapInput::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+#lapInput[aria-invalid=true]{color:#ff996f}
+@media(max-width:1100px) and (min-aspect-ratio:21/20){
+  .choice{flex-basis:calc((100% - 2*var(--gap))/3);height:min(8.8vw,14vh)}
+  #event{gap:.6em}
+  #outline:not(.defs){width:3.8em;height:3.8em}
+  #event small{font-size:.82em}
+}
+@media(max-aspect-ratio:21/20){
+  .identity{top:13.3vh}
+  .stats{margin:0;gap:.5em}
+  .finish{margin-top:1.15em;width:min(49vw,22em)}
+  #paints{margin-top:.29em}
+  #paints button{gap:.35em}
+  #paints i{height:1.34em}
+  .fleet{width:90vw;grid-column:1/-1;gap:1.3vw}
+  .fleet>button{width:6vw;height:4.8em}
+  #choices{--gap:1.1vw}
+  .choice{flex-basis:calc((100% - 2*var(--gap))/3);height:clamp(62px,15vw,12vh)}
+  .choice b{font-size:.84em}
+  .choice svg:not(.defs){top:6%;bottom:auto;right:.35em}
+  body[data-campus=false] .record{left:auto;right:0}
+  #credits{margin:0}
+}
+@media(max-width:610px){
+  #raceConfig #config-laps,#raceConfig #config-difficulty{grid-column:1/-1}
+  #lapInput{font-size:16px}
+  #raceConfig .stepper button{width:2.34em}
+}
+@media(max-height:620px) and (orientation:landscape){
+  .identity{top:42%}
+  h1{font-size:4.2em}
+  .stats{margin-top:1.4em;gap:.46em}
+  .stats>div{row-gap:.25em}
+  .finish{margin-top:1.22em}
+  #paints{margin-top:.15em}
+  #paints i{height:1.55em}
+  #paints button{gap:.38em}
+  .choice{height:15.8vh}
+  .fleet>button{width:3vw}
+}
+@media(max-height:415px) and (orientation:landscape){
+  .identity{top:41.7%}
+  .stats{margin-top:1.1em;gap:.35em}
+  .stats strong{font-size:1.2em}
+  .finish{margin-top:1em}
+  #paints span{display:none}
+  #paints button{padding:.5em 0}
+}

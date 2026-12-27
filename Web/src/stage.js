@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {Reflector} from 'three/addons/objects/Reflector.js'
+import {garageCars} from './finishes.js'
 import {vehicle} from './vehicles.js'
 
 // Keep the original mountain panorama in the background. The same scene is
@@ -174,7 +175,7 @@ export class Stage {
     u.albedo.value=img.Tarmac;u.normals.value=img.TarmacN;u.rough.value=img.TarmacR
     this.floor.rotation.x=-Math.PI/2
     scene.add(this.floor)
-    this.cars=[0,1,2].map(i=>vehicle(assets,i))
+    this.cars=garageCars.map((_,i)=>vehicle(assets,i))
     this.cars.forEach(c=>scene.add(c.root))
     this.offset=0;this.angle=0;this.time=0;this.index=index;this.select(index,true)
     this.previews=[]
@@ -210,7 +211,7 @@ export class Stage {
   }
   select(index,initial=false){
     this.cars.forEach((car,i)=>car.root.visible=index===i)
-    if(!initial){this.offset=(index-this.index===1||this.index-index===2?1:-1)*.32}
+    if(!initial){this.offset=(index-this.index===1||this.index-index===this.cars.length-1?1:-1)*.32}
     this.angle=0;this.index=index
   }
   render(dt,w,h){

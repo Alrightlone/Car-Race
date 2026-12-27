@@ -21,7 +21,7 @@ assert(route.step > 0 && Math.abs(route.points.length * route.step - route.lengt
 const track = new Track({route})
 const verbose = process.argv.includes('--verbose')
 // The follow cameras stay 0.46 m inside the verge. --camera checks the
-// upper corridor with a 1 cm margin. Roofs of all three cars fit under 1.6 m.
+// upper corridor with a 1 cm margin. Roofs of all seven cars fit under 1.6 m.
 const camera = process.argv.includes('--camera')
 const low = camera ? 1.6 : .006
 const high = camera ? 4.80 : 1.6
