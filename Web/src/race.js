@@ -1,3 +1,4 @@
+import {attempt,resetFlight,runZones,checkCut,chooseZone,courseZones,gates} from './challenge.js'
 // Road-relative dynamics. s is cumulative distance around the centreline;
 // x, lateral speed, yaw and bend curvature are positive to the driver's right.
 export const specs = [
@@ -36,6 +37,9 @@ function createCar(id, grid, model, difficulty, campus) {
     boost: .46, boosting: false, slipstream: 0, drift: 0, skid: 0, impact: 0,
     grip: (campus ? .30 : .34)*spec.grip, top: spec.top/3.6, wall: 0,
     scrapeAt: -Infinity, passLap: 0, crossedAt: null, crossedLap: 0,
+    out:0,alt:0,vy:0,pitch:0,pulse:0,compression:0,air:false,airTime:0,toLand:0,
+    attempt:0,ignoreDrift:false,pressed:false,ramp:null,lastPad:-1,
+    jumps:0,perfect:0,longest:0,pads:0,
     line, targetX: x, pace, reaction: reaction * [.6, .45, .3][difficulty],
     nextPlan: 0, input: {throttle:0, brake:0, steer:0, drift:false, boost:false}
   }
@@ -98,12 +102,19 @@ class Road {
 }
 
 export class Race {
-  constructor(track, carIndex=0, difficulty=1, laps=1) {
+  constructor(track, carIndex=0, difficulty=1, laps=1, format=0, strategy=0) {
     this.track = track
     this.gp = !!(track.gp??track.campus)
     this.destination = !!track.destination
     this.difficulty = difficulty
     this.laps = Number.isSafeInteger(laps) ? clamp(laps,1,999) : 1
+    this.format=format
+    this.strategy=strategy
+    this.zones=format?courseZones(track):[]
+    this.cutGates=format===2?gates(track,this.laps,this.zones):[]
+    this.gateIndex=0
+    this.qualifiedAt=-Infinity
+    this.effect=null
     this.time = 0
     this.finished = false
     this.cleanPassAt = -Infinity
@@ -121,7 +132,7 @@ export class Race {
       for (const c of this.cars) c.coast=this.road.speeds(c.grip*(novice ? .94 : 1.06),novice ? 17 : 21,c.top)
     }
     for (const car of this.cars.slice(1)) {
-      const skill = car.pace * cornerPace[difficulty]
+      const skill = car.pace * cornerPace[difficulty] * (format?[1,1.012,1.022][difficulty]:1)
       car.plan = this.road.speeds(car.grip * skill*skill, 16*skill, car.top*skill)
     }
     this.order.sort(byProgress)
@@ -139,7 +150,7 @@ export class Race {
   scorePasses() {
     const p=this.player
     for (const c of this.cars) {
-      if (c===p || c.finishTime!==null) continue
+      if (c===p || c.out || c.finishTime!==null) continue
       const lead=p.s-c.s
       if (lead<=0) {
         c.crossedAt=null
@@ -186,11 +197,12 @@ export class Race {
     const limit=this.road.limit(p.s)
     for (const x of [0, -2.4, 2.4, -4.8, 4.8, -limit, limit]) {
       if (Math.abs(x)>limit) continue
-      if (this.cars.some(c => c!==p && c.finishTime===null &&
+      if (this.cars.some(c => c!==p && !c.out && c.finishTime===null &&
         Math.abs(this.gap(p,c))<5.3 && Math.abs(c.x-x)<2.2)) continue
       p.x = x
       break
     }
+    resetFlight(p)
     p.v = Math.min(8, p.v)
     p.vx = p.heading = p.impact = p.steer = p.drift = p.skid = p.wall = 0
     p.boosting = false
@@ -212,12 +224,14 @@ export class Race {
     }
     const ideal = this.gp ? span*clamp(c.line*.12 + bend*12,-.86,.86)
       : clamp(c.line*.68 + clamp(bend*170,-2.8,2.8),-3.9,3.9)
+    const priority=chooseZone(this,c)
     let best = Infinity, line = c.targetX
     for (let j=-4; j<=4; j++) {
       const x = j*(span/4)
       let cost = Math.abs(x-ideal) + .34*Math.abs(x-c.x) + .35*Math.abs(x-c.targetX)
+      if(priority!==null)cost+=2.65*Math.abs(x-priority)
       for (const other of this.cars) {
-        if (c===other || other.finishTime!==null) continue
+        if (c===other || other.out || other.finishTime!==null) continue
         const gap = this.gap(c,other)
         if (gap < -10 || gap > 36) continue
         const future = gap + (other.v-c.v)*1.15
@@ -246,9 +260,10 @@ export class Race {
     const risk = 1 + .045*chase + .012*Math.sin(c.s*.012+c.id*23)
     let target = r.at(c.plan,c.s+c.v*.2)*risk
     if (this.gp) target=Math.min(target,r.at(c.plan,c.s)*risk+1.2)
+    if(c.pulse>0)target=Math.min(c.top*1.10,target+8.5)
     let blocked = false
     for (const other of this.cars) {
-      if (other===c || other.finishTime!==null) continue
+      if (other===c || other.out || other.finishTime!==null) continue
       const ds = this.gap(c,other)
       if (ds<=0 || ds>35) continue
       const dx = c.x-other.x
@@ -279,7 +294,7 @@ export class Race {
   draft(c, dt) {
     let strength = 0
     for (const other of this.cars) {
-      if (other===c || other.finishTime!==null || other.v<12) continue
+      if (other===c || other.out || other.finishTime!==null || other.v<12) continue
       const ds = this.gap(c,other)
       if (ds<4 || ds>45) continue
       strength = Math.max(strength, unit((45-ds)/28)*unit(1.32-Math.abs(c.x-other.x)*.51))
@@ -293,7 +308,14 @@ export class Race {
     const throttle = brake>.2 ? 0 : unit(cmd.throttle || 0)
     c.throttle = approach(c.throttle,throttle,dt*10)
     c.steer = approach(c.steer,steer,dt*(steer===0 || steer*c.steer<0 ? 8.5 : 4.15)*(c.spec.response??1))
-    const hand = cmd.drift && c.v>8
+    c.pulse=Math.max(0,c.pulse-dt)
+    if(!cmd.drift)c.ignoreDrift=false
+    if(c.air){
+      if(!c.id&&cmd.drift&&!c.pressed)attempt(c)
+      if(c.id&&c.toLand<.21&&(c.jumps*3+c.id*7+this.strategy)%10<[1,4,8][this.difficulty])attempt(c)
+    }
+    c.pressed=!!cmd.drift
+    const hand = cmd.drift && !c.ignoreDrift && !c.air && !c.ramp && c.v>8
     const slide = hand ? unit((c.v-8)/16)*clamp(c.steer*1.7 + bend*18,-1,1) : 0
     c.drift = approach(c.drift,slide*(c.spec.slide??.39),dt*(hand?1.25:.92))
     c.brake = hand ? Math.max(.65,brake) : brake
@@ -301,7 +323,7 @@ export class Race {
     c.wall = Math.max(0,c.wall-dt)
     c.boosting = !!cmd.boost && c.v>5 && c.wall<.1 && brake<.05 && !hand && c.boost>(c.boosting?0:.06)
     // Hybrid recovery only captures energy under foot braking at speed.
-    const recovery=hand ? 0 : (c.spec.regen??0)*brake*unit((c.v-5)/25)
+    const recovery=hand||c.air ? 0 : (c.spec.regen??0)*brake*unit((c.v-5)/25)
     c.boost = unit(c.boost+dt*(c.boosting ? -.222 : .011+.151*c.slipstream+.31*Math.abs(c.drift)+recovery))
     const v = c.v, ratio = v/c.top
     const gear = c.gear
@@ -325,11 +347,17 @@ export class Race {
     // but riding the barrier all the way around a bend loses exit speed.
     if (this.destination) {
       const clearance=this.road.limit(c.s,c.heading)-Math.abs(c.x)
-      dv-=.18*v*unit((.92-clearance)/.92)
+      const wide=this.track.destination.width>=8
+      const shoulder=.92
+      dv-=(wide?.52:.18)*v*unit((shoulder-clearance)/shoulder)
     }
+    if(c.pulse>0)dv+=6.8
     dv += 1.64*c.slipstream + (c.boosting ? 8.5 : 0)
     dv -= (1-c.throttle)*(2.6+ratio*2.5) + Math.abs(c.drift)*3.5 + (hand?7.3:0)
     if (ratio>1 && !c.boosting) dv-= (ratio-1)*42
+    // No tyre force or wheel braking in flight. Limited yaw control adjusts
+    // the landing line, while momentum still carries the car across traffic.
+    if(c.air)dv=-.83+(c.boosting?3.9:0)
     c.v = clamp(v+dv*dt, 0, c.top*1.14)
 
     // Heading stabilisation follows the road only while the automatic rack
@@ -340,13 +368,14 @@ export class Race {
     const grip = c.grip*(1+Math.abs(c.drift)*.35)
     const assist = clamp(arc,-c.grip*this.steeringAssist,c.grip*this.steeringAssist)
     const request = assist + c.steer*c.grip*.88 - c.vx*4.6
-    const force = clamp(request, -grip,grip)
+    const force = c.air?clamp(c.steer*3.6-c.vx*.5,-4,4):clamp(request, -grip,grip)
     const lateralLimit = Math.min(10,v*.41)
     c.vx = clamp(c.vx + (force-arc)*dt, -lateralLimit, lateralLimit)
     c.x += c.vx*dt
     c.s += Math.sqrt(Math.max(0,v*v-c.vx*c.vx))*dt/radiusScale
     c.skid = unit(Math.max(Math.abs(c.drift)*2.7,(Math.abs(force)/grip-.83)*5,brake*.58)*unit(v/16))
     c.heading = approach(c.heading,Math.atan2(c.vx,Math.max(5,v))+c.drift,dt*2.2)
+    if(this.zones.length)runZones(this,c,dt)
     this.boundary(c)
   }
 
@@ -378,7 +407,7 @@ export class Race {
   // velocities only get positional correction, so contacts cannot add energy.
   contact(a,b) {
     const gap = this.gap(a,b)
-    if (Math.abs(gap)>5.1) return
+    if (Math.abs(gap)>5.1||Math.abs(a.alt-b.alt)>1.38) return
     const dx = b.x-a.x
     const width = 1.99 + .85*(Math.abs(a.heading)+Math.abs(b.heading))
     if (Math.abs(dx)>=width) return
@@ -427,6 +456,7 @@ export class Race {
     if (this.finished) return
     const r = this.road
     for (const c of this.cars) {
+      if(c.out)continue
       c.prevS = c.s
       if (c.finishTime!==null) {
         c.s+=c.v*dt
@@ -441,17 +471,18 @@ export class Race {
     for (let pass=0; pass<2; pass++) {
       for (let i=0; i<this.cars.length; i++) {
         const a = this.cars[i]
-        if (a.finishTime!==null) continue
+        if (a.out||a.finishTime!==null) continue
         for (let j=i+1; j<this.cars.length; j++) {
           const b = this.cars[j]
-          if (b.finishTime===null) this.contact(a,b)
+          if (!b.out&&b.finishTime===null) this.contact(a,b)
         }
       }
     }
-    if (this.gp) this.scorePasses()
+    if (this.gp||this.format) this.scorePasses()
+    if(this.cutGates.length)checkCut(this)
     for (const c of this.cars) {
       const line = this.track.length*c.lap
-      if (c.finishTime!==null || c.s<line) continue
+      if (c.out||c.finishTime!==null || c.s<line) continue
       const crossing = this.time+dt*unit((line-c.prevS)/(c.s-c.prevS))
       c.lapTimes.push(crossing-c.lapStart)
       if (c.lap===this.laps) c.finishTime=crossing
@@ -468,6 +499,7 @@ export class Race {
 }
 
 function byProgress(a,b) {
+  if(a.out!==b.out)return (b.out||4)-(a.out||4)
   if (a.finishTime!==null || b.finishTime!==null) {
     return (a.finishTime ?? Infinity)-(b.finishTime ?? Infinity)
   }

@@ -113,7 +113,7 @@ export function sceneOptics(kit,basics){
   function asphalt(renderer,scene,cam,track,player,hd){
     reset()
     const s=player.s,angle=track.yaw(s)+player.heading
-    track.pos(s,player.x,.62,u.driver.value)
+    track.pos(s,player.x,.62+(player.alt||0),u.driver.value)
     u.heading.value.set(Math.sin(angle),-Math.cos(angle))
     u.beams.value=u.sunset.value+.42*u.wetness.value
     if(!hd||u.wetness.value<.03)return

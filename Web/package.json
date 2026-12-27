@@ -4,9 +4,10 @@
   "description": "Mistline 3D circuit racing, playable in a single offline HTML file",
   "main": "src/main.js",
   "scripts": {
-    "test": "node tools/test-race.mjs",
+    "test": "node tools/test-race.mjs && node tools/test-challenge.mjs",
     "build": "node tools/build.mjs",
     "check-garage": "node tools/check-garage.mjs",
+    "check-rush": "node tools/check-rush.mjs",
     "check-ui": "node tools/check-ui.mjs",
     "check-lap": "node tools/run-lap.mjs",
     "check-campus": "node tools/check-campus.mjs && node tools/check-campus.mjs --camera",

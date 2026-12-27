@@ -84,7 +84,8 @@ export function vehicle(assets,model,id=0){
     body.add(head,line,tail,jet)
   }
   if(!id)setPaint()
-  root.add(body,carShadow())
+  const shadow=carShadow()
+  root.add(body,shadow)
   const rx=new T.Quaternion(),ry=new T.Quaternion(),X=new T.Vector3(1,0,0),Y=new T.Vector3(0,1,0)
   const spin=[0,0]
   const animate=(c,dt)=>{
@@ -98,9 +99,13 @@ export function vehicle(assets,model,id=0){
     const b=c.brake
     for(let mat of brakes)mat.emissiveIntensity=.32+5*b
     for(let mesh of lamps)mesh.material.opacity=.33+b*.52
-    for(let jet of jets){jet.visible=c.boosting;jet.material.opacity=.72+Math.random()*.27}
+    for(let jet of jets){jet.visible=c.boosting||c.pulse>0;jet.material.opacity=.72+Math.random()*.27}
     body.rotation.z=(c.steer*.032+c.drift*.035)*Math.min(1,c.v/20)
-    body.rotation.x=c.throttle*.008-b*.016
+    body.rotation.x=c.throttle*.008-b*.016+c.pitch
+    body.position.y=-.035*c.compression
+    shadow.position.y=.014-c.alt
+    shadow.material.opacity=1/(1+.66*c.alt)
+    shadow.scale.setScalar(1+.105*c.alt)
   }
   return {root,body,animate,setPaint}
 }

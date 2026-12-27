@@ -4,6 +4,23 @@
 
 [![西湖大学配色的 Gallardo](../Preview/Web/Gallardo.jpg)](https://alrightlone.github.io/Car-Race/?car=gallardo&paint=westlake&track=yungu&view=chase)
 
+## 赛制与飞跃
+
+| [霓虹夜城 · 淘汰赛](https://alrightlone.github.io/Car-Race/?track=neon&mode=knockout&view=chase) | [星环轨道 · 飞跃竞速](https://alrightlone.github.io/Car-Race/?track=orbit&mode=rush&view=chase) |
+| --- | --- |
+| ![夜城](../Preview/Web/Neon.jpg) | ![太空](../Preview/Web/Orbit.jpg) |
+| 3.34 km，穿过悬空街市、空轨和霓虹回廊 | 3.57 km，经过空间站、碎星带和巡航舰坞，腾空更久 |
+
+在车库按 **X** 或点赛道名称切换赛制。七条赛道共设 22 个橙色跳台和 80 个青色冲刺带，AI 也会挑选路线。每次开赛都会重新分配对手的跳台偏好，车流和圈次也会影响选择。
+
+- **飞跃竞速** 默认开启。倒计时「1」变绿时按住油门，可以弹射起步。走青色冲刺带直接提速，走橙色跳台可以越过挡路的对手。空中绿条亮起时点一次空格或触屏漂移键，落地后额外加速并补回 16% 氮气。有效时段为落地前的 0.38 秒。每次起跳只能尝试一次。车速越高飞得越远，紧接着有急弯时，走地面的冲刺带更容易控制入弯点。
+- **淘汰赛** 同样有弹射、跳台和冲刺带。三道红门分布于整场比赛，按过门先后分别取前 6、4、2 名。抵达名额上限时淘汰余下两车。过门后即保住资格，最后两车按冲线时间决胜。右上角显示晋级名次和距离。被淘汰的比赛不会计入个人最佳。
+- **经典竞速** 保留原有线路、起步和计时规则，关闭跳台和冲刺带。
+
+[分流路段](../Preview/Web/Ramps.jpg) · [星环驾驶席](../Preview/Web/OrbitDriver.jpg) · [跳台取景](../Preview/Web/OrbitJump.jpg)
+
+设计参考了《马力欧卡丁车 世界》的[跳台操作](https://www.nintendo.com/us/gaming-systems/switch-2/featured-games/mario-kart-world/items-and-techniques/)和[检查点晋级规则](https://www.nintendo.com/us/whatsnew/mario-kart-world-update-adds-eight-courses-and-more/)，以及《极品飞车：不羁》的[爆发氮气](https://www.ea.com/games/need-for-speed/need-for-speed-unbound/features)。本作采用独立制作的场景和物理规则，落地前的操作时机、车辆间的高度差和 AI 的选线共同影响名次。
+
 ## 选车与涂装
 
 用车库下方的箭头或键盘 **1–7** 选车。点击色块或按 **Z** 切换原厂、暗夜装甲、西湖大学、钢铁侠红金、原神风、原神雷六套涂装。车漆、灯色和驾驶席饰件会一起变化。换车后保留当前涂装，点「原厂」恢复各车原色。比赛中按 **V** 可以从驾驶席切到跟车视角欣赏车身。
@@ -18,9 +35,9 @@
 
 ## 选图与驾驶席
 
-车库右上角「切换赛道」提供五张实景卡片。用键盘时也可以按 [ 或 ] 直接切换。首次使用默认从驾驶席发车，车库右下角显示当前视角。按 V 快速切换驾驶席和跟车，按 C 循环切换跟车、驾驶席、车头和远景。触屏可用比赛右上角的摄像机按钮。
+车库右上角「切换赛道」提供七张赛道卡片。用键盘时也可以按 [ 或 ] 直接切换。首次使用默认从驾驶席发车，车库右下角显示当前视角。按 V 快速切换驾驶席和跟车，按 C 循环切换跟车、驾驶席、车头和远景。触屏可用比赛右上角的摄像机按钮。
 
-[![五张地图](../Preview/Web/Selection.jpg)](https://alrightlone.github.io/Car-Race/)
+[![七张地图](../Preview/Web/Selection.jpg)](https://alrightlone.github.io/Car-Race/)
 
 [吉萨金字塔](https://alrightlone.github.io/Car-Race/?track=giza&view=driver) 是 2.97 公里的沙漠高速环线。[伦敦街头](https://alrightlone.github.io/Car-Race/?track=london&view=driver) 全长 2.67 公里，有两段跨河赛道和反光的湿路。[镰仓海岸](https://alrightlone.github.io/Car-Race/?track=kamakura&view=driver) 全长 2.58 公里，经过沿海铁路、鸟居、五重塔和樱花街。上述路线以地标为灵感，均为虚构竞速场景。
 
@@ -66,6 +83,7 @@
 
 | 操作 | 按键 |
 | --- | --- |
+| 切换赛制、涂装 | 在车库按 X、Z |
 | 选车、旋转、发车 | ← / → 或 1–7，鼠标拖动，Enter |
 | 加速、制动 | W / S 或 ↑ / ↓ |
 | 左右转向 | A / D 或 ← / → |
@@ -79,7 +97,7 @@
 | 切换校园光景 | T |
 | 声音、全屏 | M、F |
 
-个人最佳按赛道、车型、圈数和难度分别记录在当前浏览器的本地存储。移动 HTML 文件、使用隐私模式或清空浏览器数据都可能影响记录。画面不流畅时可以在赛事设置中选择「流畅」，减少分辨率和实时光影开销。
+个人最佳按赛制、赛道、车型、圈数和难度分别记录在当前浏览器的本地存储。移动 HTML 文件、使用隐私模式或清空浏览器数据都可能影响记录。画面不流畅时可以在赛事设置中选择「流畅」，减少分辨率和实时光影开销。
 
 [发车争位](../Preview/Web/Sprint.jpg) · [斜拉桥](../Preview/Web/Bridge.jpg) · [山路](../Preview/Web/Pass.jpg) · [防护廊](../Preview/Web/Gallery.jpg) · [模拟触屏](../Preview/Web/Touch.jpg)
 
@@ -87,7 +105,7 @@
 
 车辆、路面、地形、植被与灯光在浏览器中实时绘制。高清模式包括车身动态反射、实时阴影、车灯辉光和随车速变化的边缘模糊。车库地面有平面反射。驾驶采用固定 120 Hz 的道路坐标模拟，有自动换挡和转向辅助。引擎、风噪、轮胎、碰撞和超车声使用 Web Audio 合成。
 
-本作定位为单机街机竞速，提供五条闭合环线。七款车有独立的外观和调校，共用第一人称驾驶舱结构。远山使用实拍全景，部分植被使用透明贴片，碰撞简化为车辆和赛道边界间的接触。没有联网匹配、自由越野、完整底盘仿真或变形损伤。
+本作定位为单机街机竞速，提供七条闭合环线。七款车有独立的外观和调校，共用第一人称驾驶舱结构。远山使用实拍全景，部分植被使用透明贴片，碰撞简化为车辆和赛道边界间的接触。没有联网匹配、自由越野、完整底盘仿真或变形损伤。
 
 在 Web 目录下可以重新构建。构建脚本读取现有工程的 Route.json 和 Valley.bytes，结合 campus 中的校园模型，同时生成独立离线文件 index.html 和 docs 中的网页及分包。只有重新制作模型时才需要 Blender。
 
@@ -98,6 +116,7 @@ npm test
 npm run check-campus
 npm run check-ui
 npm run check-garage
+npm run check-rush
 npm run check-tour
 npm run check-tracks
 npm run check-lap
@@ -105,9 +124,9 @@ npm run check-lap
 
 GitHub Pages 从 `main` 分支的 `/docs` 发布。修改游戏后，运行 `npm run build`，将源码、离线 HTML 和 docs 里的全部产物一并提交并推送到 `main`，线上版本会随之更新。
 
-check-campus 对两种建筑细节和实例位置进行车辆与跟车相机检查。每约 0.4 米取一个截面，共检查 6,204 处。检查覆盖建筑、桥梁、树干、赛道标志、护栏、起跑门和路面连续性，植被透明贴片按实例位置检查。npm test 覆盖七种车型和五条路线的 122 场比赛模拟，还会在一条短轨上验证第 999 圈的结算。
+check-campus 对两种建筑细节和实例位置进行车辆与跟车相机检查。每约 0.4 米取一个截面，共检查 6,204 处。检查覆盖建筑、桥梁、树干、赛道标志、护栏、起跑门和路面连续性，植被透明贴片按实例位置检查。npm test 覆盖七种车型和七条路线的 170 场经典比赛模拟、七场完整淘汰赛和每个跳台的落地时机，还会在一条短轨上验证第 999 圈的结算。
 
-最后五项测试通过 Playwright 启动本机 Chrome。check-garage 检查四款新车发车、双视角、车漆变化、圈数校验和触屏选车。界面测试覆盖车辆选择、设置持久化、操作和模拟触屏。整圈测试在 1440 × 810 高清模式中使用 Vesper GT，全程按 W，以验证完整流程。每 2.5 秒统计一次浏览器帧回调频率，本次低电量测试中，云谷雨后高清平均约 29 FPS。同一环境中，单独测试空闲帧回调约为 31 FPS。该结果只代表这次测试条件。测试采用无头 Chrome，详情见[云谷实测记录](Yungu-lap.txt)和[雾岭实测记录](Chrome-lap.txt)。成绩取决于驾驶方式，帧率受设备、分辨率及后台负载影响。
+最后六项测试通过 Playwright 启动本机 Chrome。check-rush 检查新赛道、弹射起步、落地奖励、出局与重赛、手机设置。check-garage 检查四款新车发车、双视角、车漆变化、圈数校验和触屏选车。界面测试覆盖车辆选择、设置持久化、操作和模拟触屏。整圈测试在 1440 × 810 高清模式中使用 Vesper GT，全程按 W，以验证完整流程。每 2.5 秒统计一次浏览器帧回调频率，本次低电量测试中，云谷雨后高清平均约 29 FPS。同一环境中，单独测试空闲帧回调约为 31 FPS。该结果只代表这次测试条件。测试采用无头 Chrome，详情见[云谷实测记录](Yungu-lap.txt)和[雾岭实测记录](Chrome-lap.txt)。成绩取决于驾驶方式，帧率受设备、分辨率及后台负载影响。
 
 要在本机重绘南门和鸟瞰背景，在 Web 目录先构建一次，再运行 `node tools/render-campus.mjs --save`，最后执行 `npm run build` 更新游戏产物。此脚本需要 Chrome。省略 --save 时它会把检查图写入临时目录。
 

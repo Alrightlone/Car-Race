@@ -3,6 +3,8 @@ import {Track} from './track.js'
 import {giza,buildGiza} from './giza.js'
 import {london,buildLondon} from './london.js'
 import {kamakura,buildKamakura} from './kamakura.js'
+import {neon} from './neon.js'
+import {orbit} from './orbit.js'
 import {sceneOptics} from './optics.js'
 
 export const locations=[
@@ -13,7 +15,8 @@ export const locations=[
   {...london,location:'英国 · 伦敦街头',code:'LONDON',tag:'雨后街道',detail:'大本钟、伦敦眼与塔桥',build:buildLondon,
     fog:0x9eb4c5,density:.00177,key:[.62,.54,.34],sun:0xffddb0,energy:2.76,sky:0xe2ecfe,ambient:1.75,bounce:0x847a76,wet:.85},
   {...kamakura,location:'日本 · 镰仓海岸',code:'KAMAKURA',tag:'沿海竞速',detail:'海岸电车、参道和樱花街',build:buildKamakura,
-    fog:0xb7d4e6,density:.00143,key:[-.67,.56,-.67],sun:0xffe3bc,energy:3.52,sky:0xd7e8ff,ambient:1.72,bounce:0xc6aa91,wet:0}
+    fog:0xb7d4e6,density:.00143,key:[-.67,.56,-.67],sun:0xffe3bc,energy:3.52,sky:0xd7e8ff,ambient:1.72,bounce:0xc6aa91,wet:0},
+  neon,orbit
 ]
 
 // Redistribute the closed spline by distance so AI and player share the
@@ -74,8 +77,7 @@ function skyDome(def,images,sunDir){
 export function destinationScene(scene,track,assets,sun){
   const loc=track.destination
   const dir=new T.Vector3(...loc.key).normalize()
-  const sky=skyDome(loc,assets.images,dir)
-  scene.add(sky)
+  if(!loc.customSky)scene.add(skyDome(loc,assets.images,dir))
   scene.fog=new T.FogExp2(loc.fog,loc.density)
   const hemi=scene.children.find(o=>o.isHemisphereLight)
   hemi.color.set(loc.sky);hemi.groundColor.set(loc.bounce);hemi.intensity=loc.ambient
@@ -86,6 +88,7 @@ export function destinationScene(scene,track,assets,sun){
   atlas.needsUpdate=true
   const kit={shared:{lightAtlas:{value:atlas},sunset:{value:0}}}
   const optics=sceneOptics(kit,new Map())
+  if(loc.id==='neon')kit.shared.sunset.value=1
   kit.shared.sunVec.value.copy(dir);kit.shared.wetness.value=loc.wet
   const update=loc.build(scene,track,assets)
   return {kit,optics,update,dir}

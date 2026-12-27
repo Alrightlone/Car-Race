@@ -463,3 +463,58 @@ body[data-campus=false] .record{left:66%}
   #paints span{display:none}
   #paints button{padding:.5em 0}
 }
+
+/* Race formats, split lines and the landing window */
+#formatTitle{display:block;color:var(--lime);font:700 .85em barlow,sans-serif;letter-spacing:.11em;margin-bottom:.26em}
+article:has(#raceConfig){width:min(94vw,72em)}
+#config-course>div{grid-template-columns:repeat(7,minmax(0,1fr))}
+#config-course .route-card{height:9.4em;padding:.66em}
+.route-card b{font-size:1.02em}
+#config-format{grid-column:1/-1}
+#config-format small{display:block;font-size:.86em;color:#c2cdd6;line-height:1.5;margin-top:.46em;letter-spacing:.018em}
+#raceConfig #config-format button{flex:1;font-weight:750}
+#raceConfig .option{margin-bottom:.51em}
+#raceConfig .option button{padding:.6em .3em}
+#courseInfo{margin-top:.32em}
+#gateHud,#stuntHud{position:absolute;display:flex;align-items:center;background:#060c17de;border:1px solid #ffffff45;border-radius:.38em;box-shadow:0 3px 1.2em #0003;font-weight:700}
+#gateHud{right:3.55vw;top:13.4vh;padding:.52em .8em;gap:1em;font-size:.97em;border-left:3px solid var(--lime)}
+#gateHud b{letter-spacing:.06em;color:var(--lime)}
+#gateHud span{font:italic 700 1.1em barlow,sans-serif}
+#gateHud.danger{background:#3f0b12e8;border-left-color:#ff5248}
+#gateHud.danger b,.knocked{color:#ff8477}
+#stuntHud{bottom:16vh;left:50%;transform:translateX(-50%);flex-direction:column;letter-spacing:.045em;white-space:nowrap;font-size:1.06em;min-width:10em;padding:.54em 1.1em;--ink:#fff;border-bottom:3px solid var(--ink);color:var(--ink)}
+#stuntHud[data-kind="win"]{--ink:var(--lime)}
+#stuntHud[data-kind="ramp"]{--ink:#ffbe5c}
+#stuntHud[data-kind="pad"]{--ink:#6eefff}
+#stuntHud[data-kind="miss"]{--ink:#ff827a}
+#flightMeter{width:15em;height:.55em;position:relative;background:linear-gradient(90deg,#ffffff40 0 var(--window),#bffc2a var(--window) 100%);margin:.55em 0 .32em}
+#flightMeter i{position:absolute;top:-.32em;width:.29em;height:1.16em;background:#fff;box-shadow:0 0 .44em #000;transform:translateX(-50%)}
+#touch button.armed{background:var(--lime);color:#141810;box-shadow:0 0 2em #cbff4599}
+#count.launch{color:var(--lime)}
+body[data-view="1"]:not(.rear) #stuntHud{bottom:35.8%}
+@media(max-aspect-ratio:21/20){
+  #config-course>div{grid-template-columns:repeat(4,minmax(0,1fr))}
+  #config-course .route-card{height:7.65em}
+  #gateHud{top:20vh}
+  #stuntHud{font-size:.95em;bottom:26%}
+  .route-card b{font-size:.96em}
+}
+@media(max-width:610px){
+  #config-course .route-card{height:7.25em;padding:.4em}
+  .route-card b{font-size:.91em}
+  .route-card span{font-size:.71em}
+  #gateHud{top:22vh;font-size:.85em}
+  #raceConfig #config-laps{grid-column:1/-1}
+  #stuntHud{font-size:.92em}
+}
+@media(max-height:580px) and (orientation:landscape){
+  #config-course .route-card{height:7em}
+  #config-format small{margin-top:.24em}
+  #raceConfig .option{margin-bottom:.2em}
+  #raceConfig .option button{padding:.42em .26em}
+  #gateHud{top:16vh}
+  #stuntHud{bottom:25%}
+}
+@media(pointer:coarse){
+  #stuntHud{bottom:26%}
+}

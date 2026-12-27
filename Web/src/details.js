@@ -138,7 +138,7 @@ export function spraySystem(scene){
     mat.uniforms.pixels.value=renderer.domElement.height
     const track=race.track
     for(const car of race.cars){
-      if(car.v<12||Math.abs(race.gap(race.player,car))>58)continue
+      if(car.out||car.air||car.ramp||car.v<12||Math.abs(race.gap(race.player,car))>58)continue
       const speed=Math.min(1,(car.v-12)/33)
       const angle=track.yaw(car.s)+car.heading
       for(const side of [-1,1]){

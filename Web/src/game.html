@@ -70,7 +70,7 @@
     </div>
     <button id="event" aria-label="设置赛事">
       <svg id="outline" viewBox="-5 -5 110 110"><path/></svg>
-      <span><b><span id="trackName">云谷环线</span><svg><use href="#tune"/></svg></b><small id="details"></small></span>
+      <span><em id="formatTitle"></em><b><span id="trackName">云谷环线</span><svg><use href="#tune"/></svg></b><small id="details"></small></span>
     </button>
     <button class="primary" id="start">开始比赛<svg><use href="#go"/></svg></button>
   </div>
@@ -91,7 +91,7 @@
   <small>非官方重建　·　Open Campus 3D · Yungu Campus · CC BY-SA 4.0　© OpenStreetMap contributors</small>
 </section>
 <section id="hud" hidden>
-  <div id="rank"><span>名次</span><b id="place">8</b><i>/ 8</i></div>
+  <div id="rank"><span>名次</span><b id="place">8</b><i id="fieldSize">/ 8</i></div>
   <div id="leaderboard"></div>
   <div id="timing"><span id="lap">第 1 / 1 圈</span><b id="timer">00:00.000</b><div><i id="progress"></i></div></div>
   <div id="buttons"><button id="camBtn" aria-label="切换视角"><svg><use href="#camera"/></svg></button><button id="pauseBtn" aria-label="暂停"><svg><use href="#pause"/></svg></button></div>
@@ -103,11 +103,13 @@
     <div id="nitro"><svg><use href="#flash"/></svg><div><i id="charge"></i></div><small>SHIFT</small></div>
   </div>
   <div id="draft"></div><div id="clean" hidden>干净超车 <b>＋10% 氮气</b></div>
+  <div id="gateHud" hidden><b id="cutGoal"></b><span id="cutMeters"></span></div>
+  <div id="stuntHud" hidden><div id="stuntText"></div><div id="flightMeter" hidden><i></i></div></div>
   <div id="count"></div><div id="blindL" class="sideWarn" hidden>❮</div><div id="blindR" class="sideWarn" hidden>❯</div>
   <div id="guide"><kbd>W</kbd> 加速 <kbd>S</kbd> 刹车 <kbd>A</kbd><kbd>D</kbd> 转向 <kbd>空格</kbd> 漂移 <kbd>SHIFT</kbd> 氮气</div>
   <div id="touch">
     <button data-drive="ArrowLeft">‹</button><button data-drive="ArrowRight">›</button>
-    <button data-drive="Space"><svg><use href="#tire"/></svg></button><button data-drive="ShiftLeft"><svg><use href="#flash"/></svg></button>
+    <button data-drive="Space" aria-label="漂移或落地加速"><svg><use href="#tire"/></svg></button><button data-drive="ShiftLeft"><svg><use href="#flash"/></svg></button>
     <button data-drive="KeyS">刹车</button><button data-drive="KeyW">油门</button>
   </div>
 </section>

@@ -113,7 +113,7 @@ export class Driver {
     c.beginPath();c.roundRect(449,67,87,100,11);c.stroke()
     text(p.gear,493,149,'italic 800 92px barlow-condensed, sans-serif',color)
     text(specs[this.index].name.toUpperCase(),201,95,'italic 900 18px barlow, sans-serif',color)
-    text('P'+p.rank+' / 8',206,140,'italic 700 34px barlow,sans-serif','#f2f5fb')
+    text('P'+p.rank+' / '+(8-2*race.gateIndex),206,140,'italic 700 34px barlow,sans-serif','#f2f5fb')
     text(p.brake>.18?'BRAKE':p.boosting?'BOOST':'N₂O',580,103,'italic 900 20px barlow, sans-serif',p.brake>.18?'#ff5136':'#87e7fa')
     c.fillStyle='#2b454f';c.fillRect(545,122,84,11)
     c.fillStyle='#68edfc';c.fillRect(545,122,84*p.boost,11)
@@ -137,18 +137,18 @@ export class Driver {
     const speed=clamp(p.v/71)
     const slope=Math.atan(track.slope(s)/Math.max(.65,1-track.curve(s)*p.x))
     const cabin=this.root
-    track.pos(s,p.x,.023,cabin.position)
-    cabin.rotation.set(slope-this.pitch*.38,-t-p.heading,this.bank*.5,'YXZ')
+    track.pos(s,p.x,.023+p.alt-.045*p.compression,cabin.position)
+    cabin.rotation.set(slope+p.pitch*.64-this.pitch*.38,-t-p.heading,this.bank*.5,'YXZ')
     this.wheel.quaternion.setFromAxisAngle(axis,-this.rack).multiply(this.base)
     const bob=.0014*speed*Math.sin(race.time*33)+.009*p.impact*Math.sin(race.time*46)
     this.frame.position.set(-.35+this.lean,1.12+bob,.202-this.pitch)
-    this.frame.rotation.set(-.150+Math.abs(this.glance)*.107-this.pitch,
+    this.frame.rotation.set(-.150-p.pitch*.31+Math.abs(this.glance)*.107-this.pitch,
       -this.look-this.glance*1.14+p.drift*.40,-this.bank*.84,'YXZ')
     cabin.updateMatrixWorld(true)
     this.frame.getWorldPosition(cam.position)
     this.frame.getWorldQuaternion(cam.quaternion)
     cam.aspect=innerWidth/innerHeight
-    this.boostView=damp(this.boostView,+p.boosting,6)
+    this.boostView=damp(this.boostView,+(p.boosting||p.pulse>0),6)
     const fov=62+2.4*speed+this.boostView*1.5
     cam.fov=cam.aspect<1.24?Math.min(92,Math.atan(Math.tan(fov*rad/2)*1.24/cam.aspect)*2/rad):fov
     cam.updateProjectionMatrix()
@@ -157,7 +157,7 @@ export class Driver {
   draw(scene,race,eco){
     const now=performance.now()
     const p=race.player
-    const state=[Math.round(p.v*3.6),p.gear,p.rank,Math.round(p.rpm/8200*36),Math.round(p.boost*84),p.boosting,p.brake>.18].join('/')
+    const state=[Math.round(p.v*3.6),p.gear,p.rank,race.gateIndex,Math.round(p.rpm/8200*36),Math.round(p.boost*84),p.boosting,p.brake>.18].join('/')
     if(state!==this.reading){
       this.dashboard(race)
       this.reading=state
@@ -165,7 +165,7 @@ export class Driver {
     if(now>=this.nextRear){
       const {track,player:p}=race
       const {eye,renderer}=this
-      track.pos(p.s-2.43,p.x,1.17,eye.position)
+      track.pos(p.s-2.43,p.x,1.17+p.alt,eye.position)
       eye.rotation.set(-.067-Math.atan(track.slope(p.s-2.43)),Math.PI-track.yaw(p.s-2.43)-p.heading*.64,0)
       const prev=renderer.getRenderTarget(),old=renderer.shadowMap.autoUpdate
       renderer.shadowMap.autoUpdate=false

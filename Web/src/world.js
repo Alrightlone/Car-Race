@@ -1,3 +1,4 @@
+import {stuntScene} from './stunts.js'
 import {Driver} from './driver.js'
 import {destinationScene} from './destinations.js'
 import {spraySystem} from './details.js'
@@ -56,6 +57,7 @@ export class World{
     }
     this.capture=cubeLighting(scene,renderer,start)
     scene.environmentIntensity=.84
+    this.stunts=stuntScene(scene,track)
     this.probe=new Reflections()
     this.cars=[]
     this.driver=new Driver(renderer,assets)
@@ -125,7 +127,7 @@ export class World{
     this.zoom=0;this.tilt=0;this.bendPitch=0
   }
   updateSmoke(dt,p){
-    if((p.skid>.45||p.impact>.08)&&p.v>7){
+    if(!p.air&&!p.ramp&&(p.skid>.45||p.impact>.08)&&p.v>7){
       for(let side of [-1,1]){
         let puff=this.smoke[this.smokeId++%this.smoke.length]
         puff.visible=true
@@ -144,12 +146,14 @@ export class World{
   render(race,dt,mode,rear,eco,countdown=0,glance=0){
     this.driver.root.visible=false
     const {cam,scene,track,sun}=this,p=race.player,s=p.s
+    this.stunts(race,eco)
     for(let c of race.cars){
       let obj=this.cars[c.id],gap=race.gap(p,c)
       let visible=c===p?mode!==1&&mode!==3&&!rear:Math.abs(gap)<270&&c.s<race.laps*track.length+210
+      visible=visible&&!c.out
       obj.root.visible=visible
       if(!visible)continue
-      track.pos(c.s,c.x,.023,obj.root.position)
+      track.pos(c.s,c.x,.023+c.alt,obj.root.position)
       let slope=track.slope(c.s)/(1-track.curve(c.s)*c.x)
       obj.root.rotation.set(Math.atan(slope),-track.yaw(c.s)-c.heading,0,'YXZ')
       obj.animate(c,dt)
@@ -160,7 +164,7 @@ export class World{
       this.lane(track.pos(s))
     }
     this.updateSmoke(dt,p)
-    this.spray?.(race,dt,!eco&&(this.after||this.evening||track.destination?.wet>0),this.evening,this.renderer)
+    this.spray?.(race,dt,!eco&&(this.after||this.evening||track.destination?.wet>0),this.evening||track.destination?.id==='neon',this.renderer)
     this.lights.forEach((lamp,k)=>{
       const color=countdown>0?(Math.abs(k-2)>=Math.ceil(countdown)-1?0xff1b0a:0x141517):race.time<3?0x75ff2c:0x131616
       lamp.material.color.setHex(color).multiplyScalar(2.85)
@@ -169,7 +173,7 @@ export class World{
     sun.castShadow=!eco
     sun.target.position.copy(focus)
     sun.position.copy(focus).add(new T.Vector3(47,65,-32))
-    this.zoom+=((p.boosting?1:0)-this.zoom)*(1-Math.exp(-dt*7))
+    this.zoom+=((p.boosting||p.pulse>0?1:0)-this.zoom)*(1-Math.exp(-dt*7))
     this.tilt+=((p.steer*.024+track.curve(s)*p.v*.031)-this.tilt)*(1-Math.exp(-dt*5.7))
     const shake=(Math.random()-.5)*(p.impact*.24+.006*p.v/50)
     const f=clamp(p.v/74)
@@ -206,6 +210,10 @@ export class World{
       look.y=center.y+(mode===2?1.33:1.10)+bend*.18+(1-clamp(range/dist))*.33
       if(mode===2)look.y-=.42
     }
+    // Follow the jump, keeping the landing zone in frame over the crest.
+    const headCam=rear||mode===3
+    cam.position.y+=p.alt*(headCam?1:.85)-.13*p.compression
+    look.y+=headCam?p.alt+(rear?-1:1)*p.pitch*4:p.alt*.57
     cam.lookAt(look);cam.rotateZ(-this.tilt+shake*.026)
     cam.aspect=innerWidth/innerHeight
     let fov=(mode===3?67:54)+f*8+this.zoom*6

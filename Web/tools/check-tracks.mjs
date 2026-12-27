@@ -36,19 +36,25 @@ try{
  const response=await p.goto(url)
  console.log('Opened',response.status(),url)
  await p.waitForFunction(()=>document.body.dataset.ready==='yes')
- for(const i of [3,2,4,0,1,3]){
+ for(const i of [5,6,3,2,4,0,1,5]){
    const map=locations[i]
    await p.click('#routes')
-   assert.equal(await p.locator('.route-card').count(),5)
+   assert.equal(await p.locator('.route-card').count(),locations.length)
    if(i===3)await shot('tracks')
    await p.click('[data-setting="course"][data-val="'+i+'"]')
    await p.click('[data-setting="camera"][data-val="1"]')
+   await p.locator('#lapInput').fill('4')
    await p.click('#save')
    await view(1)
    assert.equal(await p.locator('#trackName').innerText(),map.name)
    await shot(map.id+'-garage')
+   const started=Date.now()
    await p.click('#start')
-   await mode('countdown')
+   // On slow captures the countdown may be over by the next automation call.
+   await p.waitForFunction(()=>['countdown','race'].includes(document.body.dataset.mode)||document.querySelector('#dialogTitle')&&!document.querySelector('#overlay').hidden)
+   const status=await p.evaluate(()=>[document.body.dataset.mode,document.querySelector('#dialogTitle')?.textContent,document.querySelector('#status').textContent])
+   console.log('Loaded',map.id,Date.now()-started,'ms',status[0])
+   assert.ok(['countdown','race'].includes(status[0]),JSON.stringify(status))
    await shot(map.id+'-grid')
    await key.down('w')
    await mode('race')
@@ -78,5 +84,5 @@ try{
    if(errors.length)break
  }
  assert.deepEqual(errors,[])
- console.log('PASS: 5 maps, return to London, mirrors, glances, steering and camera cycle')
+ console.log('PASS: 7 maps, return to Neon, mirrors, glances, steering and camera cycle')
 }finally{await browser.close()}

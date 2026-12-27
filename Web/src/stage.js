@@ -151,7 +151,7 @@ export class Stage {
     for(let o of studioCards)scene.remove(o)
     scene.environmentIntensity=1.04
     this.bay=scene.children.filter(child=>!child.isLight)
-    this.previewsOfTracks=[img.preview0,img.preview1,img.preview2,img.preview3,img.preview4]
+    this.previewsOfTracks=[img.preview0,img.preview1,img.preview2,img.preview3,img.preview4,img.preview5,img.preview6]
     this.gates=[img.gateDay,img.gate,img.gateAfter||img.gateDay]
     const backdrop=this.backdrop=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
       uniforms:{photo:{value:img.gate},aspect:{value:1}},
@@ -196,14 +196,19 @@ export class Stage {
     renderer.setSize(oldSize.x,oldSize.y,false)
   }
   circuit(campus,weather=0,destination){
-    const photo=destination&&this.previewsOfTracks[{giza:2,london:3,kamakura:4}[destination.id]]
+    const photo=destination&&this.previewsOfTracks[{giza:2,london:3,kamakura:4,neon:5,orbit:6}[destination.id]]
     if(photo){campus=true;weather=destination.id==='london'?2:0}
     this.bay.forEach(m=>m.visible=!campus)
     this.backdrop.visible=campus
     this.floor.material.uniforms.glaze.value=campus&&weather!==0?1:.18
     const {direct,fill,hemi}=this.studioLights
-    direct.color.set(!campus?0xffdbc0:weather===1?0xffc694:weather===2?0xffb370:0xffe5bf)
-    direct.intensity=campus&&weather===2?4.1:2.8
+    const sciFi=destination?.customSky
+    if(sciFi)weather=destination.id==='neon'?1:0
+    direct.color.set(sciFi?destination.sun:!campus?0xffdbc0:weather===1?0xffc694:weather===2?0xffb370:0xffe5bf)
+    direct.intensity=sciFi?destination.energy:campus&&weather===2?4.1:2.8
+    fill.color.setHex(sciFi?(weather?0xf543bc:0x79a1ff):0xbfd6ff)
+    hemi.color.setHex(sciFi?destination.sky:0xeff5ff)
+    this.scene.environmentIntensity=sciFi?(weather?.61:.88):1.04
     fill.intensity=campus&&weather===1?1.16:1.55
     hemi.intensity=campus&&weather===1?.93:1.15
     this.floor.material.uniforms.campusMode.value=+campus

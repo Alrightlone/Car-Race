@@ -145,6 +145,10 @@ export class GameAudio {
         note(0, 1976, .42, .07)
         this.tone(this.mix, t, 145, 46, .35, .38)
         break
+      case 'out':
+        this.tone(this.mix,t,360,73,.25,.64)
+        this.tone(this.mix,t+.09,221,53,.24,.71)
+        break
       case 'finish':
         this.tone(this.mix, t, 140, 50, .38, .62)
         ;[370, 494, 554, 740, 988].forEach((hz, i) => {
@@ -197,6 +201,9 @@ export class GameAudio {
     this.race = race
     this.elapsed = 0
     this.hit = this.lastHit = this.lastShift = 0
+    this.lastEffect=null
+    this.airborne=false
+    this.qualified=-Infinity
     this.lastLoad = 0
     this.lastGear = race.player.gear
     this.boosting = false
@@ -232,15 +239,35 @@ export class GameAudio {
     const rev = countdown ? 1050 + load * (3620 - limiter * 780)
       : p.rpm + launch * 1910
     const torque = load * (1 - .70 * limiter) * (p.shift > 0 ? .23 : 1)
-    const overdrive = p.boosting ? 1 : 0
+    const overdrive = p.boosting||p.pulse>0 ? 1 : 0
+    if(p.air&&!this.airborne)this.tone(this.bus,t,440,3500,.68,.5,1.36)
+    this.airborne=p.air
+    if(this.lastEffect!==race.effect&&race.effect){
+      const kind=race.effect.kind
+      this.lastEffect=race.effect
+      if(kind==='land'||kind==='perfect'){
+        this.tone(this.bus,t,121,38,.53,.3)
+        this.tone(this.bus,t,1500,215,1.22,.24,.8)
+      }
+      if(kind!=='land'){
+        this.tone(this.bus,t,530,2500,.62,.51,1.15)
+        this.tone(this.bus,t,355,kind==='perfect'?1060:625,.12,.27)
+        if(kind==='perfect')this.tone(this.bus,t+.125,812,1530,.12,.38)
+      }
+    }
+    if(race.qualifiedAt>this.qualified){
+      this.qualified=race.qualifiedAt
+      this.tone(this.bus,t,523,523,.19,.22)
+      this.tone(this.bus,t+.105,784,784,.19,.28)
+    }
     slide(this.bus.gain, countdown ? .67 : .88, t, .07)
     slide(player.rate, rev / rpmBase * (1 + .007 * rand()), t, .026)
     slide(player.cutoff, 890 + 2160 * torque + .17 * rev, t)
     slide(player.level, .169 + .245 * torque + .13 * rev / 8200 + .043 * overdrive, t, .019)
     slide(this.turbulence.level, .20 * torque * rev / 8200, t)
     slide(this.wind.level, .50 * speed * speed, t)
-    slide(this.road.level, .45 * speed + .41 * skid, t)
-    slide(this.scrub.level, 2.25 * skid * clamp(speed * 8), t, .055)
+    slide(this.road.level, p.air?0:.45 * speed + .41 * skid, t)
+    slide(this.scrub.level, p.air?0:2.25 * skid * clamp(speed * 8), t, .055)
     slide(this.scrub.hz, 740 + 300 * speed + 95 * skid + 45 * rand(), t)
     slide(this.boost.level, .37 * overdrive, t, .06)
     slide(this.boost.hz, 910 + speed * 1700, t, .12)
@@ -250,6 +277,7 @@ export class GameAudio {
     const length = race.track.length
     for (let i = 1; i < race.cars.length; i++) {
       const car = race.cars[i], voice = this.voices[i]
+      if(car.out){slide(voice.level,0,t,.05);continue}
       let ds = car.s - p.s
       ds -= Math.round(ds / length) * length
       const dx = car.x - p.x
