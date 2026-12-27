@@ -2,9 +2,11 @@
 
 **[在线开赛](https://alrightlone.github.io/Car-Race/)**　·　[赛道图](Preview/Web/Yungu.jpg)　·　[按键与制作说明](Web/README.md)　·　[Blender 赛道](Web/design/Yungu.blend)　·　[赛车模型](Web/design/Grid.blend)
 
-从学术环发车，经过学术会堂、水环东桥、田径场、南门广场和图书中心。云谷环线全长 2.482 公里，平均路宽 13.95 米。南门前的长直道可并排超车，西区改为高速长弯。三款赛车均可挑战七名 AI 对手。按 Enter 发车、W 加速、A / D 转向、S 刹车、Shift 使用氮气，G 切换过弯引导线。每次干净超车可补充 10% 氮气，每名对手每圈限一次。车库右上角的「校园全景」可俯瞰赛道和切换地标，赛事设置可选择夜景或原来的雾岭公路。
+从学术环发车，经过学术会堂、水环东桥、田径场、南门广场和图书中心。云谷环线全长 2.482 公里，平均路宽 13.95 米。南门前的长直道可并排超车，西区改为高速长弯。三款赛车均可挑战七名 AI 对手。按 Enter 发车、W 加速、A / D 转向、S 刹车、Shift 使用氮气，G 切换过弯引导线。每次干净超车可补充 10% 氮气，每名对手每圈限一次。车库右上角的「校园全景」可俯瞰赛道和切换地标，按 T 可在晴日、雨后暖阳和蓝调夜景间切换。赛事设置中也保留了原来的雾岭公路。
 
 [![云谷环线实机比赛，点击开赛](Preview/Web/YunguRace.jpg)](https://alrightlone.github.io/Car-Race/)
+
+[雨后水环](Preview/Web/YunguWater.jpg) · [学术环](Preview/Web/YunguArcade.jpg) · [学术会堂](Preview/Web/YunguHall.jpg) · [蓝调夜赛](Preview/Web/YunguBlue.jpg)
 
 [![西湖大学云谷校区全景与环线路径](Preview/Web/YunguTour.jpg)](Preview/Web/Yungu.jpg)
 

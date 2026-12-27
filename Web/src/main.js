@@ -11,7 +11,7 @@ import {GameAudio} from './audio.js'
 
 const $=id=>document.getElementById(id)
 const audio=new GameAudio()
-let options={line:1,model:0,course:0,evening:0,difficulty:1,laps:1,quality:matchMedia("(pointer:coarse)").matches?0:1,mute:false,camera:0}
+let options={line:1,model:0,course:0,evening:2,difficulty:1,laps:1,quality:matchMedia("(pointer:coarse)").matches?0:1,mute:false,camera:0}
 function read(k){try{return JSON.parse(localStorage.getItem('mistline.v1.'+k))}catch{return null}}
 function write(k,v){try{localStorage.setItem('mistline.v1.'+k,JSON.stringify(v))}catch{}}
 Object.assign(options,read('config')||{})
@@ -43,9 +43,26 @@ function choose(n,quiet=false){
 }
 
 const tracks=[],worlds=[]
+const skies=['晴日','蓝调夜景','雨后暖阳']
+function setLight(){
+  stage.circuit(track.campus,options.evening)
+  $('cycleSky').hidden=!track.campus
+  $('skyName').textContent=skies[options.evening]
+  $('cycleSky').querySelector('use').setAttribute('href',['#clearSky','#lateSky','#wetSky'][options.evening])
+}
+function cycleSky(){
+  if(!track.campus||modal||mode==='loading')return
+  if(mode==='tour'){guide.cycle();return}
+  if(!active()&&mode!=='garage')return
+  options.evening=[2,0,1][options.evening]
+  if(world&&world.track===track){
+    world.evening=options.evening===1;world.after=options.evening===2
+  }
+  setLight();persist();audio.cue('select')
+}
 function setCourse(){
   track=tracks[options.course]
-  stage.circuit(track.campus,!options.evening)
+  setLight()
   $('trackName').textContent=track.campus?'云谷环线':'雾岭环线'
   $('edition').textContent=track.campus?'西湖大学 · 云谷校区':'雾岭竞速'
   document.body.dataset.campus=String(track.campus)
@@ -153,9 +170,9 @@ async function start(origin){
       $('status').textContent='准备发车 · 学术环'
       $('bar').firstChild.style.width='89%'
       await nextFrame()
-      if(!world)world=new World(renderer,track,assets,await campusScene(renderer,files,hd))
+      if(!world)world=new World(renderer,track,assets,await campusScene(renderer,files,hd,track,assets.images))
       else if(hd)await world.campus.detail()
-      world.evening=!!options.evening
+      world.evening=options.evening===1;world.after=options.evening===2
       world.showLine=!!options.line
     }else if(!world){
       await loadAssets(v=>$('bar').firstChild.style.width=5+v*87+'%','valley',assets)
@@ -187,14 +204,14 @@ async function start(origin){
 function help(){
   const rows=[
     ['加速 / 刹车','W','S','↑','↓'],['左转 / 右转','A','D','←','→'],['手刹漂移','空格'],['氮气加速','Shift'],
-    ['切换视角 / 按住后视','C','B'],['云谷过弯引导线','G'],['回到路中','R'],['暂停 / 继续','Esc','P'],['静音 / 全屏','M','F']
+    ['切换视角 / 按住后视','C','B'],['云谷过弯引导线','G'],['回到路中','R'],['暂停 / 继续','Esc','P'],['切换校园光景','T'],['静音 / 全屏','M','F']
   ]
   panel('help','操作说明',rows.map(([s,...keys])=>'<div class="row">'+s+'<span>'+keys.map(k=>'<kbd>'+k+'</kbd>').join('')+'</span></div>').join('')+
     '<p class="note">从第八位发车，抢先冲过终点。尾流和漂移都可充能。云谷比赛中，无碰撞超车并领先 5 米可补充 10% 氮气，每名对手每圈一次。引导箭头变红时减速，出弯后再加速。</p><button id="ok" class="primary">知道了</button>')
   $('ok').onclick=dismiss
 }
 function settings(){
-  const choices=[['course','赛道',['西湖大学 · 云谷','雾岭公路']],['evening','校园光景',['日间','蓝调夜景']],['difficulty','对手难度',['新手','标准','专业']],['laps','比赛圈数',['1 圈','2 圈','3 圈']],['camera','起跑视角',['跟车','车头','远景']],['line','云谷过弯引导线',['关闭','开启']],['quality','画质',['流畅','高清']]]
+  const choices=[['course','赛道',['西湖大学 · 云谷','雾岭公路']],['evening','校园光景',skies],['difficulty','对手难度',['新手','标准','专业']],['laps','比赛圈数',['1 圈','2 圈','3 圈']],['camera','起跑视角',['跟车','车头','远景']],['line','云谷过弯引导线',['关闭','开启']],['quality','画质',['流畅','高清']]]
   let temp={...options}
   panel('settings','赛事设置','<div id="raceConfig">'+choices.map(([k,name,c])=>'<div class="option" id="config-'+k+'"><p>'+name+'</p><div>'+c.map((word,i)=>{
     const val=k==='laps'?i+1:i
@@ -203,7 +220,7 @@ function settings(){
   function describe(){
     const circuit=tracks[temp.course]
     $('config-line').hidden=$('config-evening').hidden=!circuit.campus
-    $('courseInfo').textContent='单圈 '+(circuit.length/1000).toFixed(2)+' 公里　·　'+(circuit.campus?'大半径弯道与长直道。无碰撞超车可补充氮气。':'湖畔、斜拉桥和山口。')+'与 7 名 AI 车手同场竞速。'
+    $('courseInfo').textContent='单圈 '+(circuit.length/1000).toFixed(2)+' 公里　·　'+(circuit.campus?'雨后只改变光影，抓地力不变。无碰撞超车可补充氮气。':'湖畔、斜拉桥和山口。')+'与 7 名 AI 车手同场竞速。'
   }
   describe()
   document.querySelectorAll('[data-setting]').forEach(b=>b.onclick=()=>{
@@ -249,6 +266,7 @@ function events(){
   })
   let tabbing=false
   addEventListener('pointerdown',()=>{tabbing=false;audio.unlock()},true)
+  $('cycleSky').onclick=cycleSky
   $('visit').onclick=()=>start('tour')
   $('tourStart').onclick=start;$('tourBack').onclick=back
   $('view').onwheel=e=>{
@@ -290,6 +308,7 @@ function events(){
     if(code==='Tab')tabbing=true
     if(e.repeat)return
     audio.unlock()
+    if(code==='KeyT')return cycleSky()
     if(mode==='tour'){
       if(code==='Escape')back()
       if(code==='ArrowLeft')guide.select(guide.i-1)

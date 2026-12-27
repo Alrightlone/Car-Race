@@ -1,41 +1,10 @@
+import {asphalt} from './pavement.js'
 import * as T from 'three'
 import {canvasTexture} from './assets.js'
 import {mod,clamp} from './track.js'
 import {Batch,board} from './road.js'
 
 const lime=0xd0ff38,chalk=0xfafaf2,black=0x151b22,red=0xea3024
-
-// A removable race deck above the original scene. Vary the UVs in metres
-// across its entire width, even when the racing surface opens up on straights.
-function asphalt(images,kit){
-  const mat=new T.MeshStandardMaterial({
-    map:images.Tarmac,normalMap:images.TarmacN,roughnessMap:images.TarmacR,
-    normalScale:new T.Vector2(.42,.42),roughness:.92,metalness:.12,color:0xd1d5dc
-  })
-  mat.userData.noShadow=true
-  mat.onBeforeCompile=s=>{
-    s.uniforms.atlas=kit.shared.lightAtlas
-    s.uniforms.night=kit.shared.sunset
-    s.vertexShader='varying vec3 ground;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n ground=position;')
-    s.fragmentShader='uniform sampler2D atlas; uniform float night; varying vec3 ground;\n'+s.fragmentShader.replace('#include <map_fragment>',`
-      #include <map_fragment>
-      vec2 metres=vMapUv*5.8;
-      float dust=texture2D(map,vMapUv*.18).r;
-      float strip=abs(metres.x+sin(metres.y*.07)*.12);
-      float groove=abs(strip-2.36)-.86;
-      float rub=exp(-3.*groove*groove);
-      diffuseColor.rgb*=(.84+1.86*dust)*(1.-.19*rub-.12*smoothstep(5.2,7.1,strip));
-    `).replace('#include <opaque_fragment>',`
-      vec2 u=ground.xz/1240.+.5;
-      vec4 lightField=texture2D(atlas,u);
-      float openSky=smoothstep(-.1,.6,ground.y+.45-lightField.r*127.5);
-      outgoingLight*=mix(.56,1.,openSky)*(.7+.30*lightField.g);
-      outgoingLight+=night*lightField.b*vec3(.145,.087,.044);
-      #include <opaque_fragment>
-    `)
-  }
-  return mat
-}
 
 function gantry(scene,track){
   const head=new T.Group()

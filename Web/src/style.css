@@ -282,3 +282,6 @@ body[data-mode=tour] #view{cursor:grab}
 #config-course,#config-evening,#config-camera{grid-column:1/-1}
 @media (pointer:coarse){#clean{bottom:25%}}
 @media(max-width:425px){#raceConfig{column-gap:.68em}#raceConfig .option>div{gap:.3em}}
+#cycleSky svg{color:#f8d692}
+@media (max-width:970px){#cycleSky span{display:none}#cycleSky{width:2.9em;padding:0;border-radius:50%}}
+@media (max-width:374px){#visit.help span{display:none}#visit.help{width:2.9em;padding:0;border-radius:50%}}

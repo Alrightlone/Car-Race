@@ -53,7 +53,7 @@ export function cubeLighting(scene,renderer,origin,size=256){
   return rt
 }
 const floorShader={
-  uniforms:{...Reflector.ReflectorShader.uniforms,campusMode:{value:0},photo:{value:null},screenRes:{value:new T.Vector2()},albedo:{value:null},normals:{value:null},rough:{value:null}},
+  uniforms:{...Reflector.ReflectorShader.uniforms,campusMode:{value:0},glaze:{value:0},photo:{value:null},screenRes:{value:new T.Vector2()},albedo:{value:null},normals:{value:null},rough:{value:null}},
   vertexShader:`
     uniform mat4 textureMatrix;
     varying vec4 screen;
@@ -65,7 +65,7 @@ const floorShader={
     }`,
   fragmentShader:`
     uniform sampler2D tDiffuse,albedo,normals,rough,photo;
-    uniform float campusMode;
+    uniform float campusMode,glaze;
     uniform vec2 screenRes;
     varying vec4 screen;
     varying vec2 p;
@@ -91,7 +91,13 @@ const floorShader={
         if(screenRes.x<screenRes.y*1.05)guv=vec2((st.x-.5)*.57+.643,min(.999,st.y+.114));
         vec3 back=texture2D(photo,guv).rgb;
         float floorMask=1.-smoothstep(.51,.613,st.y);
-        col=back+floorMask*(.48*base*vec3(.51,.63,.8)+.29*refl*(1.-wet*.6));
+        float luma=dot(refl,vec3(.2126,.7152,.0722));
+        float roughPatch=clamp(.52+5.5*(patchiness-.83)+3.7*(grit-.83)+bump.x*2.9,0.,1.);
+        vec3 tarmac=back*vec3(.68,.77,.95)+base*vec3(.56,.63,.78);
+        vec3 glossy=vec3(.88,.94,1.)*refl*(.18+glaze*(.40-.32*roughPatch));
+        // Dark undercarriage, alternating smooth and exposed gravel.
+        col=mix(back,tarmac*(.86-.14*glaze)+glossy,floorMask);
+        col+=smoothstep(.81,1.,luma)*.028*vec3(1.,.88,.67);
       }
       gl_FragColor=vec4(col,1.);
       #include <tonemapping_fragment>
@@ -132,6 +138,7 @@ export class Stage {
     let direct=new T.DirectionalLight(0xffdbc0,2.8);direct.position.set(6,4,-6)
     let fill=new T.DirectionalLight(0xbfd6ff,1.55);fill.position.set(-6,4,5)
     let hemi=new T.HemisphereLight(0xeff5ff,0x8a776c,1.15)
+    this.studioLights={direct,fill,hemi}
     scene.add(direct,fill,hemi)
     const studioCards=[
       block(1,2.15,7,8,1.7,.01,0xc5d2dd,1.15),
@@ -143,7 +150,7 @@ export class Stage {
     for(let o of studioCards)scene.remove(o)
     scene.environmentIntensity=1.04
     this.bay=scene.children.filter(child=>!child.isLight)
-    this.gates=[img.gate,img.gateDay]
+    this.gates=[img.gateDay,img.gate,img.gateAfter||img.gateDay]
     const backdrop=this.backdrop=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
       uniforms:{photo:{value:img.gate},aspect:{value:1}},
       vertexShader:'varying vec2 st;void main(){st=uv;gl_Position=vec4(position.xy,1.,1.);}',
@@ -186,11 +193,17 @@ export class Stage {
     }
     renderer.setSize(oldSize.x,oldSize.y,false)
   }
-  circuit(campus,day=false){
+  circuit(campus,weather=0){
     this.bay.forEach(m=>m.visible=!campus)
     this.backdrop.visible=campus
+    this.floor.material.uniforms.glaze.value=campus&&weather!==0?1:.18
+    const {direct,fill,hemi}=this.studioLights
+    direct.color.set(!campus?0xffdbc0:weather===1?0xffc694:weather===2?0xffb370:0xffe5bf)
+    direct.intensity=campus&&weather===2?4.1:2.8
+    fill.intensity=campus&&weather===1?1.16:1.55
+    hemi.intensity=campus&&weather===1?.93:1.15
     this.floor.material.uniforms.campusMode.value=+campus
-    this.backdrop.material.uniforms.photo.value=this.floor.material.uniforms.photo.value=this.gates[+day]
+    this.backdrop.material.uniforms.photo.value=this.floor.material.uniforms.photo.value=this.gates[weather]
   }
   select(index,initial=false){
     this.cars.forEach((car,i)=>car.root.visible=index===i)

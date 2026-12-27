@@ -1,3 +1,4 @@
+import {spraySystem} from './details.js'
 import {courseMarkers} from './markers.js'
 import {FinishPass} from "./finish-pass.js"
 import * as T from 'three'
@@ -25,6 +26,7 @@ export class World{
     scene.add(sun,sun.target,new T.HemisphereLight(0xdbe6ff,0xc1c5cf,1.64))
     const start=track.pos(16,0,1.14)
     if(campus){
+      this.spray=spraySystem(scene)
       this.cam.far=3400
       scene.fog.density=.0027
       scene.add(campus.group)
@@ -113,6 +115,7 @@ export class World{
       this.lane(track.pos(s))
     }
     this.updateSmoke(dt,p)
+    this.spray?.(race,dt,!eco&&(this.after||this.evening),this.evening,this.renderer)
     this.lights.forEach((lamp,k)=>{
       const color=countdown>0?(Math.abs(k-2)>=Math.ceil(countdown)-1?0xff1b0a:0x141517):race.time<3?0x75ff2c:0x131616
       lamp.material.color.setHex(color).multiplyScalar(2.85)
@@ -165,14 +168,16 @@ export class World{
     cam.updateProjectionMatrix()
     if(this.campus){
       const dusk=this.evening
-      this.campus.frame(cam,race.time,!eco,dusk?'dusk':'day')
-      sun.position.set(focus.x+46,focus.y+50,focus.z+31)
-      sun.intensity=dusk?1.2:3.25
-      this.hemi.intensity=dusk?.64:1.54
-      this.scene.environmentIntensity=dusk?.46:.78
+      this.campus.frame(cam,race.time,!eco,dusk?'dusk':this.after?'after':'day',true)
+      sun.position.copy(focus).addScaledVector(this.campus.kit.shared.sunVec.value,84)
+      sun.intensity=dusk?.85:this.after?4.85:3.6
+      sun.color.set(dusk?0xa9caff:this.after?0xffc279:0xffe5bf)
+      this.hemi.intensity=dusk?.53:this.after?1.19:1.48
+      this.scene.environmentIntensity=dusk?.41:this.after?.74:.8
     }
     this.probe.update(this.renderer,scene,this.cars[0].root,!eco&&this.cars[0].root.visible)
+    this.campus?.optics.asphalt(this.renderer,scene,cam,track,p,!eco)
     if(eco)this.renderer.render(scene,cam)
-    else this.post.draw(scene,cam,f,this.zoom,race.time)
+    else this.post.draw(scene,cam,f,this.zoom,race.time,this.campus?.kit.shared)
   }
 }

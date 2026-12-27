@@ -1,3 +1,10 @@
+import {lawnDetail} from './details.js'
+import {districtFinish} from './district-finish.js'
+import {upgradeGrounds} from './grounds.js'
+import {upgradeFacades} from './facade-finish.js'
+import {enhanceBotany} from './botany.js'
+import {sceneOptics} from './optics.js'
+import {lightCampus} from './atmosphere.js'
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {surfaceKit} from '../campus/render/materials.js'
@@ -76,7 +83,7 @@ function blocks(root){
     source.removeFromParent();source.dispose()
   }
 }
-export async function campusScene(renderer,resources,hd=true){
+export async function campusScene(renderer,resources,hd=true,track,images){
   useCampusAssets(resources)
   const loader=new GLTFLoader()
   const [kit,model]=await Promise.all([
@@ -92,6 +99,24 @@ export async function campusScene(renderer,resources,hd=true){
     o.geometry.computeBoundingSphere()
     o.updateMatrix();o.matrixAutoUpdate=false
   })
+  const optics=sceneOptics(kit,base)
+  const lightingModel=lightCampus(kit)
+  const painted=new Set()
+  function prepare(){
+    root.traverse(o=>{
+      const mat=o.material
+      if(!mat?.uniforms?.lightAtlas||!mat.fragmentShader?.includes('uniform bool stoneName;')||painted.has(mat))return
+      painted.add(mat)
+      mat.customProgramCacheKey=()=> 'mistline-campus-finish'
+      mat.onBeforeCompile=shader=>{
+        upgradeFacades(shader,root)
+        upgradeGrounds(shader)
+        lightingModel.patch(shader)
+        const u=kit.shared
+        Object.assign(shader.uniforms,{canalMirror:u.canalMirror,canalMatrix:u.canalMatrix,canalActive:u.canalActive,canalLevel:u.canalLevel})
+      }
+    })
+  }
   blocks(root)
   const [trees,lamps]=await Promise.all([grove(kit),addLamps(root,kit),addDistrict(root,kit)])
   trees.substitute(root)
@@ -105,15 +130,23 @@ export async function campusScene(renderer,resources,hd=true){
   async function detail(){
     if(!detailed)detailed=await loadFacades(root,base,kit)
     if(!lighting&&renderer.capabilities.maxTextureSize>=4096)lighting=await localLight(root,[])
+    prepare()
   }
   if(hd)await detail()
-  function frame(camera,t,quality,weather='day'){
+  else prepare()
+  const flora=enhanceBotany(root,kit,track,images)
+  districtFinish(root,kit)
+  const tufts=lawnDetail(group,base,kit)
+  function frame(camera,t,quality,weather='day',racing=false){
     kit.shared.time.value=t
-    kit.setWeather(weather);kit.atmosphereAt(weather,camera.position.y)
+    optics.reset()
+    lightingModel.set(weather,camera.position.y)
+    flora(camera,t,quality,racing)
+    tufts(camera,quality,racing)
     lamps.visible=weather==='dusk'
     beds.visible=camera.position.distanceToSquared(beds.boundingSphere.center)<220**2
     if(detailed)detailed(camera,quality,true)
     if(lighting&&quality!==hasLight){lighting(quality);hasLight=quality}
   }
-  return {group,kit,root,frame,detail,prepareRace:track=>prepareRaceProps(root,lamps,track)}
+  return {group,kit,root,frame,detail,optics,prepareRace:track=>prepareRaceProps(root,lamps,track)}
 }

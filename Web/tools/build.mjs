@@ -35,7 +35,7 @@ assets['yungu.gz']=gzipSync(JSON.stringify(campusRoute))
 const bundle={garage:{},valley:{},base:{},detail:{}}
 for(const [key,bytes] of Object.entries(assets)){
   if(key==='CliffN.jpg')continue
-  const group=/^(heights|Bark|Cliff|Grass|Gravel|Meadow|Oak|Pine|Rock|forest)/.test(key)?'valley':'garage'
+  const group=/^(heights|Cliff|Grass|Gravel|Meadow|Oak|Pine|Rock|forest)/.test(key)?'valley':'garage'
   bundle[group][key]=bytes
 }
 for(const name of ['campus.glb','lighting.gz','trees.webp','trees.json','district.bin','district.webp','roads.webp','streetlights.bin','architecture.gz','understory.bin','understory.webp','sunlight.gz',...['sky','surface'].flatMap(dir=>ls('campus/'+dir).filter(f=>f.endsWith('.webp')).map(f=>dir+'/'+f))]){

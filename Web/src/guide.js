@@ -21,7 +21,7 @@ export class Guide {
     this.canvas=$('routeOverlay')
     this.ctx=this.canvas.getContext('2d')
     this.select(0)
-    this.night=world.evening
+    this.timeOfDay=world.evening?1:world.after?2:0
     $('stations').replaceChildren()
     places.forEach(([name],i)=>{
       const b=document.createElement('button')
@@ -29,15 +29,16 @@ export class Guide {
       b.onclick=()=>this.select(i)
       $('stations').append(b)
     })
-    $('toggleTime').onclick=()=>this.night=!this.night
+    $('toggleTime').onclick=()=>this.cycle()
     $('routeVis').onclick=()=>this.off=!this.off
   }
+  cycle(){this.timeOfDay=[2,0,1][this.timeOfDay]}
   open(){
     this.world.props(false)
     this.saved=this.world.scene.children.filter(o=>o.visible&&o!==this.world.campus.group&&!o.isLight)
     this.saved.forEach(o=>o.visible=false)
     this.select(0)
-    this.night=this.world.evening;this.off=false
+    this.timeOfDay=this.world.evening?1:this.world.after?2:0;this.off=false
     this.elapsed=0
   }
   close(){this.saved.forEach(o=>o.visible=true)}
@@ -83,7 +84,7 @@ export class Guide {
     const {renderer,scene,campus}=world
     const [,x,y,z,a,b,fov]=places[this.i]
     this.elapsed+=dt
-    $('toggleTime').textContent=this.night?'切换日间':'切换夜景'
+    $('toggleTime').textContent=['切换雨后','切换晴日','切换夜景'][this.timeOfDay]
     $('routeVis').textContent=this.off?'显示赛道':'隐藏赛道'
     if(!this.i){
       const elev=clamp(.83+this.pitch,.22,1.49)
@@ -99,8 +100,10 @@ export class Guide {
     cam.fov=this.i?clamp(fov*this.zoom,26,91):2*Math.atan(Math.tan(47*Math.PI/360)*fit)*180/Math.PI
     cam.aspect=innerWidth/innerHeight
     cam.updateProjectionMatrix()
-    campus.frame(cam,this.elapsed,this.hd,this.night?'dusk':'day')
-    renderer.render(scene,cam)
+    campus.frame(cam,this.elapsed,this.hd,['day','dusk','after'][this.timeOfDay])
+    campus.optics.water(renderer,scene,cam,this.hd)
+    if(this.hd)world.post.draw(scene,cam,0,0,this.elapsed,campus.kit.shared)
+    else renderer.render(scene,cam)
     if(this.i===0)this.route()
   }
   route(){

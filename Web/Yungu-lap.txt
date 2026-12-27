@@ -1,13 +1,23 @@
-MISTLINE Yungu GP | 1440 x 810, Chrome headless | Vesper GT | standard | held W
-Ready ms 1319
-state,time,km/h,rank,fps race 00:10.492 209 4 54.5
-state,time,km/h,rank,fps race 00:39.692 88 6 58.38
-state,time,km/h,rank,fps race 00:44.375 167 7 56.31
-state,time,km/h,rank,fps race 00:49.208 112 7 53.71
-state,time,km/h,rank,fps race 00:53.808 157 5 60.15
-state,time,km/h,rank,fps race 00:58.558 142 7 59.88
-state,time,km/h,rank,fps finish 01:01.093 184 7 56.43
-Average sample fps 55.602083333333354 min 43.56 max 60.15
+MISTLINE Yungu GP | 1440 x 810, Chrome headless | high quality, after rain
+Vesper GT | standard | held W | full lap, no manual steering
+This low-battery session measured idle requestAnimationFrame at 30.7 FPS in a separate comparison. The figures below describe this session only.
+> mistline-web@1.0.0 check-lap
+> node tools/run-lap.mjs
+
+Ready ms 2584
+state,time,km/h,rank,fps race 00:05.242 173 5 24.71
+state,time,km/h,rank,fps race 00:11.908 237 4 30.26
+state,time,km/h,rank,fps race 00:16.508 87 6 29.99
+state,time,km/h,rank,fps race 00:21.125 152 8 29.92
+state,time,km/h,rank,fps race 00:25.792 166 8 29.95
+state,time,km/h,rank,fps race 00:30.442 150 7 29.84
+state,time,km/h,rank,fps race 00:35.108 212 7 29.94
+state,time,km/h,rank,fps race 00:39.758 89 7 30.08
+state,time,km/h,rank,fps race 00:44.425 168 7 29.9
+state,time,km/h,rank,fps race 00:49.092 110 7 30.11
+state,time,km/h,rank,fps race 00:55.042 58 5 29.98
+state,time,km/h,rank,fps finish 01:01.093 184 7 25.06
+Average sample fps 29.323333333333327 min 24.71 max 30.26
 完赛 · 第 7 名
 01:01.093
 
