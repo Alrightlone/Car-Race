@@ -2,11 +2,19 @@
 
 [在线开赛](https://alrightlone.github.io/Car-Race/)，或在本地双击 [index.html](../index.html) 离线运行。整个游戏都在这一个文件里，可以单独拷走。推荐开启硬件加速的新版 Chrome，触屏设备横屏体验更好。
 
-![选车画面](../Preview/Web/Garage.jpg)
+![选车画面](../Preview/Web/YunguGarage.jpg)
 
 ## 从第八位发车
 
-全程 5.83 公里，经过维修区、湖畔斜拉桥、山口连续弯和下坡防护廊。车库中点击赛道名称或右上角设置，可选新手、标准、专业三个难度，以及一至三圈比赛。默认标准难度一圈，七名对手均由本机 AI 控制。
+默认赛道是西湖大学云谷校区，全长 2.678 公里。前半圈从学术环经学术会堂和东桥开向体育馆，后半圈经过学术交流中心、南门广场、西桥与西区院楼，最后从图书中心附近回到起点。
+
+打开「校园全景」，俯瞰地图上的荧光色环线。可以拖动、滚轮或双指缩放，选择南门广场、学术环、学术会堂、图书中心、水环和田径场，点击「隐藏赛道」可对照原始场景。全景里的日夜切换只影响预览，比赛的光景在赛事设置里选择。
+
+[赛道示意图](../Preview/Web/Yungu.jpg) · [全校鸟瞰](../Preview/Web/YunguTour.jpg) · [蓝调南门](../Preview/Web/YunguNight.jpg) · [实机竞速](../Preview/Web/YunguRace.jpg) · [学术交流中心](../Preview/Web/YunguExchange.jpg)
+
+校园基于 [Tesla-SHT / Westlake Yungu 3D](https://github.com/Tesla-SHT/westlake-yungu-3d) 的非官方重建。未对建筑、植被、水面、桥梁和道路进行重排或全局缩放。原模型路网东侧有 45.6 米草地间隔，使用含缓坡的 53.9 米临时保护垫跨越。安全线与指向牌随赛道宽度布置，比赛采用窄路转向、碰撞和急弯制动辅助。场景和相关渲染图 © Open Campus 3D · Yungu Campus，CC BY-SA 4.0。地图 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)。详见[署名和改动](campus/NOTICE.md)。非官方虚拟游戏，不能用于实地导航或驾驶。
+
+赛事设置中也可以切换为 5.83 公里的雾岭公路。车库中点击赛道名称或右上角设置，可选新手、标准、专业三个难度，以及一至三圈比赛。默认标准难度一圈，七名对手均由本机 AI 控制。
 
 | 车款 | 最高时速 | 零百加速 | 驾驶特点 |
 | --- | ---: | ---: | --- |
@@ -28,7 +36,7 @@
 | 暂停、重赛或返回选车 | Esc 或 P 打开菜单 |
 | 声音、全屏 | M、F |
 
-个人最佳按车型、圈数和难度分别记录在当前浏览器的本地存储。移动 HTML 文件、使用隐私模式或清空浏览器数据都可能影响记录。画面不流畅时可以在赛事设置中选择「流畅」，减少分辨率和实时光影开销。
+个人最佳按赛道、车型、圈数和难度分别记录在当前浏览器的本地存储。移动 HTML 文件、使用隐私模式或清空浏览器数据都可能影响记录。画面不流畅时可以在赛事设置中选择「流畅」，减少分辨率和实时光影开销。
 
 [发车争位](../Preview/Web/Sprint.jpg) · [斜拉桥](../Preview/Web/Bridge.jpg) · [山路](../Preview/Web/Pass.jpg) · [防护廊](../Preview/Web/Gallery.jpg) · [模拟触屏](../Preview/Web/Touch.jpg)
 
@@ -36,23 +44,29 @@
 
 车辆、路面、地形、植被与灯光在浏览器中实时绘制。高清模式包括车身动态反射、实时阴影、车灯辉光和随车速变化的边缘模糊。车库地面有平面反射。驾驶采用固定 120 Hz 的道路坐标模拟，有自动换挡和转向辅助。引擎、风噪、轮胎、碰撞和超车声使用 Web Audio 合成。
 
-本作定位为单机街机竞速，范围限于一条环线。车辆共用基础车身结构，分别设计外形、轮毂、灯组和空气动力套件。远山使用实拍全景，部分植被使用透明贴片，碰撞简化为车辆和赛道边界间的接触。没有联网匹配、自由越野、完整底盘仿真或变形损伤。
+本作定位为单机街机竞速，提供两条闭合环线。车辆共用基础车身结构，分别设计外形、轮毂、灯组和空气动力套件。远山使用实拍全景，部分植被使用透明贴片，碰撞简化为车辆和赛道边界间的接触。没有联网匹配、自由越野、完整底盘仿真或变形损伤。
 
-在 Web 目录下可以重新构建。构建脚本读取现有工程的 Route.json 和 Valley.bytes，同时输出根目录的 index.html 和 docs/index.html。只有重新制作模型时才需要 Blender。
+在 Web 目录下可以重新构建。构建脚本读取现有工程的 Route.json 和 Valley.bytes，结合 campus 中的校园模型，同时生成独立离线文件 index.html 和 docs 中的网页及分包。只有重新制作模型时才需要 Blender。
 
 ```sh
 npm ci
 npm run build
 npm test
+npm run check-campus
 npm run check-ui
+npm run check-tour
 npm run check-lap
 ```
 
-GitHub Pages 从 `main` 分支的 `/docs` 发布。修改游戏后，运行 `npm run build`，将源码和两个 HTML 文件一并提交并推送到 `main`，线上版本会随之更新。
+GitHub Pages 从 `main` 分支的 `/docs` 发布。修改游戏后，运行 `npm run build`，将源码、离线 HTML 和 docs 里的全部产物一并提交并推送到 `main`，线上版本会随之更新。
 
-后两项测试通过 Playwright 启动本机 Chrome。界面测试覆盖车辆选择、设置持久化、操作和模拟触屏。整圈测试在 1440 × 810 高清模式中使用 Vesper GT，全程按 W，以验证完整流程。每 2.5 秒统计一次浏览器帧回调频率，在这台 Apple M4 上各段平均约 60 FPS。测试采用无头 Chrome，详情见[实测记录](Chrome-lap.txt)。成绩取决于驾驶方式，帧率受设备、分辨率及后台负载影响。
+check-campus 对两种建筑细节和实例位置进行车辆与跟车相机检查。每约 0.4 米取一个截面，共检查 6,696 处。此检查覆盖硬障碍物和路面支撑，不含树叶透明像素和标牌贴片。97.64% 的中心线位于原有沥青、路面标线或桥面上。三种车型和两条路线的比赛模拟见 npm test。
+
+最后三项测试通过 Playwright 启动本机 Chrome。界面测试覆盖车辆选择、设置持久化、操作和模拟触屏。整圈测试在 1440 × 810 高清模式中使用 Vesper GT，全程按 W，以验证完整流程。每 2.5 秒统计一次浏览器帧回调频率，在这台 Apple M4 上云谷采样平均约 59 FPS。测试采用无头 Chrome，详情见[云谷实测记录](Yungu-lap.txt)和[雾岭实测记录](Chrome-lap.txt)。成绩取决于驾驶方式，帧率受设备、分辨率及后台负载影响。
 
 ## 制作文件和素材
+
+- [Yungu.blend](design/Yungu.blend) 是 Blender 4.5 赛道检查场景，含原始校园 GLB、闭合中心曲线、可拆卸路垫、赛道边线、15 个路段定位与 3 台相机。浏览器中的高精度近景和灯光由运行时模块加载。使用 NumPy、SciPy 运行 [yungu-route.py](tools/yungu-route.py) 可重建路线数据。运行 `blender -b --factory-startup --python-exit-code 1 -P Web/tools/campus-blender.py` 重建该检查场景，运行前请备份手工改动。
 
 - [Grid.blend](design/Grid.blend) 有三个可编辑的赛车集合。[cars.py](tools/cars.py) 由原工程的 Vesper 车模脚本扩展。在项目根目录执行 `blender -b --factory-startup --python-exit-code 1 -P Web/tools/cars.py` 可以重新生成 GLB 和 Blender 文件，运行前请备份手工修改。
 - [scenery.py](tools/scenery.py) 从原项目的植被模型生成浏览器实例网格，使用 Blender 4.5 的 AgX 处理 [Poly Haven 的 Lago d’Isola](https://polyhaven.com/a/lago_disola) 4K HDR 全景。山景作者为 Andreas Mischok，使用 CC0 授权。

@@ -1,3 +1,4 @@
+import {courseMarkers} from './markers.js'
 import {FinishPass} from "./finish-pass.js"
 import * as T from 'three'
 import {sky,cubeLighting} from './stage.js'
@@ -7,12 +8,13 @@ import {road} from './road.js'
 import {clamp} from './track.js'
 
 export class World{
-  constructor(renderer,track,assets){
+  constructor(renderer,track,assets,campus=null){
     this.renderer=renderer;this.track=track;this.assets=assets
     this.post=new FinishPass(renderer)
     this.cam=new T.PerspectiveCamera(60,1,.08,920)
     const scene=this.scene=new T.Scene()
-    scene.add(sky(assets.images.lake,false))
+    this.campus=campus
+    if(!campus)scene.add(sky(assets.images.lake,false))
     scene.fog=new T.FogExp2(0xb7c5cc,.0045)
     const sun=this.sun=new T.DirectionalLight(0xffe4ba,3.35)
     sun.position.set(47,65,-32)
@@ -21,16 +23,26 @@ export class World{
     Object.assign(sun.shadow.camera,{left:-41,right:41,top:41,bottom:-41,near:3,far:176})
     sun.shadow.bias=-.00024;sun.shadow.normalBias=.021;sun.shadow.radius=1.4
     scene.add(sun,sun.target,new T.HemisphereLight(0xdbe6ff,0xc1c5cf,1.64))
-    this.land=landscape(scene,track,assets)
-    this.lane=road(scene,track,assets)
     const start=track.pos(16,0,1.14)
-    this.land(start,true);this.lane(start)
+    if(campus){
+      this.cam.far=3400
+      scene.fog.density=.0027
+      scene.add(campus.group)
+      this.lane=courseMarkers(track,scene,assets)
+      this.cam.position.copy(start)
+      campus.frame(this.cam,0,false)
+      this.hemi=scene.children.find(m=>m.isHemisphereLight)
+    }else{
+      this.land=landscape(scene,track,assets)
+      this.lane=road(scene,track,assets)
+      this.land(start,true);this.lane(start)
+    }
     this.capture=cubeLighting(scene,renderer,start)
     scene.environmentIntensity=.84
     this.probe=new Reflections()
     this.cars=[]
     this.lights=[]
-    for(let k=-2;k<=2;k++){
+    if(!campus)for(let k=-2;k<=2;k++){
       let lamp=new T.Mesh(new T.SphereGeometry(.195,12,8),new T.MeshBasicMaterial({color:0x2d343b}))
       lamp.position.copy(track.pos(-.21,k*.643,5.147))
       scene.add(lamp);this.lights.push(lamp)
@@ -92,15 +104,18 @@ export class World{
       obj.root.rotation.set(Math.atan(slope),-track.yaw(c.s)-c.heading,0,'YXZ')
       obj.animate(c,dt)
     }
+    if(this.campus)this.lane(p.s)
+    else{
     this.land(this.cars[0].root.visible?this.cars[0].root.position:track.pos(s),eco)
     this.lane(track.pos(s))
+    }
     this.updateSmoke(dt,p)
     this.lights.forEach((lamp,k)=>{
       const color=countdown>0?(Math.abs(k-2)>=Math.ceil(countdown)-1?0xff1b0a:0x141517):race.time<3?0x75ff2c:0x131616
       lamp.material.color.setHex(color).multiplyScalar(2.85)
     })
     const focus=track.pos(s+16,0,0)
-    sun.castShadow=!eco
+    sun.castShadow=!eco&&!this.campus
     sun.target.position.copy(focus)
     sun.position.copy(focus).add(new T.Vector3(47,65,-32))
     this.zoom+=((p.boosting?1:0)-this.zoom)*(1-Math.exp(-dt*7))
@@ -123,11 +138,33 @@ export class World{
       let lift=track.pos(s,p.x).y
       cam.position.y=clamp(cam.position.y,lift+ht-1.1,lift+ht+1.1)
     }
+    if(track.campus&&!rear&&mode!==1){
+      const margin=track.halfWidth(s-dist)-.46
+      const offset=clamp(p.x*.92-p.heading*.59,-margin,margin)
+      track.pos(s-dist,offset,ht+shake,cam.position)
+      // Tight courtyard bends need the car in frame even at ~8 m radius.
+      const center=track.pos(s,p.x,0)
+      const bend=clamp(Math.abs(track.curve(s))*18,0,1)
+      const range=Math.hypot(cam.position.x-center.x,cam.position.z-center.z)
+      cam.position.y+=bend*.48
+      look.x=center.x+(look.x-center.x)*.135
+      look.z=center.z+(look.z-center.z)*.135
+      look.y=center.y+(mode===2?1.5:1.22)+bend*.18+(1-clamp(range/dist))*.33
+      if(mode===2)look.y-=.28
+    }
     cam.lookAt(look);cam.rotateZ(-this.tilt+shake*.026)
     cam.aspect=innerWidth/innerHeight
     let fov=(mode===1?67:54)+f*8+this.zoom*6
     cam.fov=cam.aspect<1.18?Math.min(94,2*Math.atan(Math.tan(fov*Math.PI/360)*1.18/cam.aspect)*180/Math.PI):fov
     cam.updateProjectionMatrix()
+    if(this.campus){
+      const dusk=this.evening
+      this.campus.frame(cam,race.time,!eco,dusk?'dusk':'day')
+      sun.position.set(focus.x+46,focus.y+50,focus.z+31)
+      sun.intensity=dusk?1.2:3.25
+      this.hemi.intensity=dusk?.64:1.54
+      this.scene.environmentIntensity=dusk?.46:.78
+    }
     this.probe.update(this.renderer,scene,this.cars[0].root,!eco&&this.cars[0].root.visible)
     if(eco)this.renderer.render(scene,cam)
     else this.post.draw(scene,cam,f,this.zoom,race.time)

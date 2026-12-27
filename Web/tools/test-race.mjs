@@ -1,5 +1,6 @@
 // Run with "npm test". For a single run, pass model / difficulty / test driver / laps.
 // TRACE=1 node tools/test-race.mjs 0 1 1 2 logs the field every five simulated seconds.
+// Set CAMPUS=1 for an individual run on the Yungu circuit.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { Race, specs } from '../src/race.js'
@@ -9,7 +10,8 @@ import { Track } from '../src/track.js'
 const route = JSON.parse(readFileSync(new URL('../../Assets/Resources/Route.json',import.meta.url)))
 const rounded = n => Math.round(1000*n)/1000
 route.points = route.points.map(p => [rounded(p.x),rounded(p.y),-rounded(p.z)])
-const track = new Track({route})
+const mountain = new Track({route})
+const campus = new Track({route:JSON.parse(readFileSync(new URL('../campus/route.json',import.meta.url)))})
 const dt = 1/120
 const straight = {length: 20000, curve: () => 0, slope: () => 0}
 
@@ -78,10 +80,46 @@ function mechanics() {
   assert.equal(duel.gap(trailer,leader),3)
 }
 
+// Sweep the corners of the largest vehicle envelope past all narrow bridges
+// and hairpins, including near-full drift and a car against either verge.
+function checkCampusClearance(track) {
+  const race = new Race(track)
+  const road = race.road
+  let worst=Infinity, minRadius=Infinity
+  for (const c of race.cars) assert.ok(Math.abs(c.x)<road.limit(c.s))
+  for (let i=0;i<track.count;i++) {
+    const s=i*track.step
+    const k=track.curve(s)
+    minRadius=Math.min(minRadius,1/Math.abs(k))
+    for (const heading of [0,.3,-.3,.65,-.65]) {
+      const yaw=track.yaw(s)+heading
+      const limit=road.limit(s,heading)
+      for (const x of [-limit,limit]) {
+        const p=track.pos(s,x)
+        for (const right of [-1.15,1.15]) for (const forward of [-2.41,2.41]) {
+          const px=p.x+right*Math.cos(yaw)+forward*Math.sin(yaw)
+          const pz=p.z+right*Math.sin(yaw)-forward*Math.cos(yaw)
+          // Project each corner back onto the curving road centreline.
+          let station=s, lateral=x
+          for (let iter=0;iter<4;iter++) {
+            const ctr=track.pos(station), a=track.yaw(station)
+            const dx=px-ctr.x,dz=pz-ctr.z
+            lateral=dx*Math.cos(a)+dz*Math.sin(a)
+            station+=(dx*Math.sin(a)-dz*Math.cos(a))/Math.max(.5,1-track.curve(station)*lateral)
+          }
+          worst=Math.min(worst,track.halfWidth(station)-Math.abs(lateral))
+        }
+      }
+    }
+  }
+  console.log('Yungu tightest bend',minRadius.toFixed(2),'m radius, minimum verge margin',worst.toFixed(3),'m')
+  assert.ok(worst>=0)
+}
+
 // Test driver 0 holds only the accelerator. Driver 1 reads the on-screen
 // corner cue five times a second and uses keyboard steering. Driver 2 also
 // takes the inside line, brakes late and uses boost on straights.
-function check(index,diff,mode,laps=1) {
+function check(index,diff,mode,laps=1,track=mountain) {
   const race = new Race(track,index,diff,laps), p=race.player
   assert.equal(p.rank,8)
   assert.equal(race.order[7],p)
@@ -92,12 +130,14 @@ function check(index,diff,mode,laps=1) {
     if (mode===1 && i%24===0) {
       const a=race.advice()
       const braking = p.v*p.v > (a.speed/3.6)**2 + 25*a.distance
-      cmd={throttle:1,steer:Math.abs(p.x)>2 ? -Math.sign(p.x) : 0,brake:braking ? 1 : 0}
+      const lane = track.campus ? 1.2 : 2
+      cmd={throttle:1,steer:Math.abs(p.x)>lane ? -Math.sign(p.x) : 0,brake:braking ? 1 : 0}
     }
     if (mode===2 && i%12===0) {
       const target=race.road.at(plan,p.s+p.v*.23)
       const steer=track.curve(p.s)*p.v*p.v
-      const line = Math.max(-3.5, Math.min(3.5, track.curve(p.s+25)*120))
+      const offset = track.campus ? 1.15 : 3.5
+      const line = Math.max(-offset, Math.min(offset, track.curve(p.s+25)*120))
       const turn = (line-p.x)*.22 - p.vx*.025 + Math.sign(steer)*Math.max(0,Math.abs(steer)/p.grip-.72)
       cmd={
         throttle:1, brake:p.v>target+.5 ? 1 : 0, steer:turn,
@@ -114,7 +154,12 @@ function check(index,diff,mode,laps=1) {
     }
     for (const c of race.cars) {
       assert.ok(Number.isFinite(c.s+c.x+c.v+c.heading+c.boost+c.rpm))
-      assert.ok(Math.abs(c.x)<5.16 && c.v>=0 && c.boost>=0 && c.boost<=1)
+      assert.ok(c.v>=0 && c.boost>=0 && c.boost<=1)
+      if (track.campus) {
+        const width=1.15*Math.cos(c.heading)+2.41*Math.abs(Math.sin(c.heading))
+        assert.ok(Math.abs(c.x)+width<=track.halfWidth(c.s),
+          'Outside route at '+c.s.toFixed(1)+' m')
+      } else assert.ok(Math.abs(c.x)<5.16)
       assert.equal(race.order[c.rank-1],c)
     }
     if (process.env.TRACE && i%600===0) {
@@ -130,24 +175,30 @@ function check(index,diff,mode,laps=1) {
   race.step(dt,{throttle:1})
   assert.equal(race.time,finish)
   assert.equal(p.finishTime,finish)
-  console.log(specs[index].name, ['easy','normal','hard'][diff], ['full throttle','keyboard','pace'][mode],
+  console.log(track.campus?'Yungu':'Mountain', specs[index].name, ['easy','normal','hard'][diff], ['full throttle','keyboard','pace'][mode],
     laps+'L', 'P'+p.rank, finish.toFixed(2)+'s', Math.round(peak*3.6)+'km/h',
     swaps+' lead changes',walls+' wall hits')
   return race
 }
 
-if (process.argv.length>2) check(...process.argv.slice(2).map(Number))
+if (process.argv.length>2) {
+  const [model,diff,driver,laps=1]=process.argv.slice(2).map(Number)
+  check(model,diff,driver,laps,process.env.CAMPUS ? campus : mountain)
+}
 else {
   mechanics()
-  for (const model of [0,1,2]) {
-    const throttle=check(model,1,0)
-    const keyboard=check(model,1,1)
-    const pace=check(model,2,2)
-    assert.ok(throttle.player.rank>1)
-    assert.ok(keyboard.player.rank<=3 && keyboard.time<throttle.time)
-    assert.ok(pace.player.rank<=4 && pace.time<keyboard.time)
+  checkCampusClearance(campus)
+  for (const track of [mountain,campus]) {
+    for (const model of [0,1,2]) {
+      const throttle=check(model,1,0,1,track)
+      const keyboard=check(model,1,1,1,track)
+      const pace=check(model,2,2,1,track)
+      assert.ok(throttle.player.rank>1)
+      assert.ok(keyboard.player.rank<=3 && keyboard.time<throttle.time)
+      assert.ok(pace.player.rank<=4 && pace.time<keyboard.time)
+    }
+    assert.equal(check(0,0,1,1,track).player.rank,1)
+    assert.ok(check(0,2,1,1,track).player.rank>1)
+    check(0,1,1,2,track)
   }
-  assert.equal(check(0,0,1).player.rank,1)
-  assert.ok(check(0,2,1).player.rank>1)
-  check(0,1,1,2)
 }

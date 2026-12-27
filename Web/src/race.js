@@ -21,16 +21,16 @@ const drivers = [
   ['Nova', 2, .90, -1.4, .52]
 ]
 
-function createCar(id, grid, model, difficulty) {
+function createCar(id, grid, model, difficulty, campus) {
   const [name, , pace, line, reaction] = drivers[grid] ?? ['YOU', 0, 1, 0, 0]
   const spec = specs[model]
-  const x = grid%2 ? 2 : -2
+  const x = (grid%2 ? 1 : -1) * (campus ? 1.6 : 2)
   return {
     id, model, name, spec, s: -4 - grid*4.2, x, v: 0, vx: 0, rank: grid+1,
     lap: 1, lapStart: 0, lapTimes: [], finishTime: null,
     gear: 1, rpm: 960, shift: 0, heading: 0, steer: 0, brake: 0, throttle: 0,
     boost: .46, boosting: false, slipstream: 0, drift: 0, skid: 0, impact: 0,
-    grip: .34*spec.grip, top: spec.top/3.6, wall: 0,
+    grip: (campus ? .25 : .34)*spec.grip, top: spec.top/3.6, wall: 0,
     line, targetX: x, pace, reaction: reaction * [.6, .45, .3][difficulty],
     nextPlan: 0, input: {throttle:0, brake:0, steer:0, drift:false, boost:false}
   }
@@ -40,7 +40,7 @@ function createCar(id, grid, model, difficulty) {
 // find the latest feasible braking point. The second pass covers the wrap.
 class Road {
   constructor(track) {
-    const n = this.n = Math.ceil(track.length/3)
+    const n = this.n = Math.ceil(track.length/(track.campus ? 1 : 3))
     this.step = track.length/n
     this.bend = new Float32Array(n)
     this.hill = new Float32Array(n)
@@ -48,6 +48,21 @@ class Road {
       const s = i*this.step
       this.bend[i] = track.curve(s)
       this.hill[i] = track.slope(s)
+    }
+    // The campus has variable verge clearance, unlike the closed circuit.
+    // Check the swept envelope of a 4.82 x 2.30 m car, including the extra
+    // space that its front and rear need on the outside of a tight bend.
+    if (track.campus) {
+      this.clearance = new Float32Array(n)
+      for (let i=0; i<n; i++) {
+        const s=i*this.step
+        let width=Infinity, curvature=0
+        for (let d=-3; d<=3; d+=.5) {
+          width=Math.min(width,track.halfWidth(s+d))
+          curvature=Math.max(curvature,Math.abs(track.curve(s+d)))
+        }
+        this.clearance[i]=width-1.18-3.8*curvature
+      }
     }
   }
   wrap(i) {
@@ -58,6 +73,11 @@ class Road {
     const i = Math.floor(pos)
     const j = this.wrap(i)
     return mix(values[j], values[(j+1)%this.n], pos-i)
+  }
+  limit(s, heading=0) {
+    const side=Math.abs(Math.sin(heading))
+    if (!this.clearance) return edge-side*1.52
+    return Math.max(0, this.at(this.clearance,s)+1.15*(1-Math.cos(heading))-2.41*side)
   }
   speeds(lateral, decel, top) {
     const curve = new Float32Array(this.n)
@@ -75,16 +95,22 @@ class Road {
 export class Race {
   constructor(track, carIndex=0, difficulty=1, laps=1) {
     this.track = track
+    this.campus = !!track.campus
     this.difficulty = difficulty
     this.laps = laps
     this.time = 0
     this.finished = false
     this.road = new Road(track)
-    this.player = createCar(0, 7, carIndex, difficulty)
-    this.cars = [this.player, ...drivers.map((d,i) => createCar(i+1,i,d[1],difficulty))]
+    this.player = createCar(0, 7, carIndex, difficulty, this.campus)
+    this.cars = [this.player, ...drivers.map((d,i) => createCar(i+1,i,d[1],difficulty,this.campus))]
     this.order = this.cars.slice()
+    const cornerPace = this.campus ? [.78, .85, .976] : [.805, .84, .95]
+    this.launchPace = (this.campus ? [.83, .97, 1.06] : [.83, .94, 1.04])[difficulty]
+    if (this.campus) {
+      for (const c of this.cars) c.coast=this.road.speeds(c.grip*1.08,22,c.top)
+    }
     for (const car of this.cars.slice(1)) {
-      const skill = car.pace * [.805, .84, .95][difficulty]
+      const skill = car.pace * cornerPace[difficulty]
       car.plan = this.road.speeds(car.grip * skill*skill, 16*skill, car.top*skill)
     }
     this.order.sort(byProgress)
@@ -120,7 +146,9 @@ export class Race {
     if (this.finished) return
     const p = this.player
     // Pick a clear slot on the same cross-section, without gaining distance.
-    for (const x of [0, -2.4, 2.4, -4.8, 4.8]) {
+    const limit=this.road.limit(p.s)
+    for (const x of [0, -2.4, 2.4, -4.8, 4.8, -limit, limit]) {
+      if (Math.abs(x)>limit) continue
       if (this.cars.some(c => c!==p && c.finishTime===null &&
         Math.abs(this.gap(p,c))<5.3 && Math.abs(c.x-x)<2.2)) continue
       p.x = x
@@ -139,10 +167,17 @@ export class Race {
   chooseLine(c) {
     const r = this.road
     const bend = r.at(r.bend,c.s+Math.max(10, c.v*.55))
-    const ideal = clamp(c.line*.68 + clamp(bend*170,-2.8,2.8),-3.9,3.9)
+    let span=4.24
+    if (this.campus) {
+      // Leave enough road for a pass after a bridge or sidewalk narrows.
+      for (let t=0;t<=.9;t+=.15) span=Math.min(span, r.limit(c.s+c.v*t)-.12)
+      span=Math.max(.1,span)
+    }
+    const ideal = this.campus ? span*clamp(c.line*.12 + bend*12,-.86,.86)
+      : clamp(c.line*.68 + clamp(bend*170,-2.8,2.8),-3.9,3.9)
     let best = Infinity, line = c.targetX
     for (let j=-4; j<=4; j++) {
-      const x = j*1.06
+      const x = j*(span/4)
       let cost = Math.abs(x-ideal) + .34*Math.abs(x-c.x) + .35*Math.abs(x-c.targetX)
       for (const other of this.cars) {
         if (c===other || other.finishTime!==null) continue
@@ -173,23 +208,26 @@ export class Race {
     const chase = unit((this.order[0].s-c.s-12)/90)
     const risk = 1 + .045*chase + .012*Math.sin(c.s*.012+c.id*23)
     let target = r.at(c.plan,c.s+c.v*.2)*risk
+    if (this.campus) target=Math.min(target,r.at(c.plan,c.s)*risk+1.2)
     let blocked = false
     for (const other of this.cars) {
       if (other===c || other.finishTime!==null) continue
       const ds = this.gap(c,other)
       if (ds<=0 || ds>35) continue
       const dx = c.x-other.x
-      if (Math.abs(dx)<2.15 && Math.abs(dx+(c.vx-other.vx)*.28)<2.45) {
-        target = Math.min(target, other.v+(ds-6.4)*1.34)
+      // On narrow campus streets a two-car pass requires tucking closer.
+      if (Math.abs(dx)<(this.campus ? 2.03 : 2.15) &&
+          Math.abs(dx+(c.vx-other.vx)*.28)<(this.campus ? 2.13 : 2.45)) {
+        target = Math.min(target, other.v+(ds-(this.campus ? 5.35 : 6.4))*1.34)
         blocked ||= ds < 16
       }
     }
     const lateral = clamp((c.targetX-c.x)*1.85,-4.25,4.25)
-    const turn = bend*c.v*c.v / (1-bend*c.x)
+    const turn = bend*c.v*c.v / Math.max(.6,1-bend*c.x)
     const excess = turn - clamp(turn,-.63*c.grip,.63*c.grip)
     cmd.steer = clamp((4.6*lateral+excess)/(.88*c.grip),-1,1)
     cmd.throttle = unit((target-c.v+1)*.68) *
-      clamp((.84+.69*(c.pace-.88))*[.83, .94, 1.04][push]+.06*chase,0,1)
+      clamp((.84+.69*(c.pace-.88))*this.launchPace+.06*chase,0,1)
     cmd.brake = unit((c.v-target)*.43)
     if (cmd.brake>0) cmd.throttle = 0
     if (this.time<2.1) {
@@ -237,6 +275,12 @@ export class Race {
     const power = c.spec.launch*(1-ratio*.68-ratio*ratio*.32)
     let dv = power*c.throttle*unit(1-c.wall)*(c.shift>0 ? .25 : 1) - 18.8*brake - 9.81*slope
     dv -= 11*unit((v*v*Math.abs(bend)/c.grip-.91)*3)
+    // Tight campus bends use a braking assist only after missing the normal
+    // braking point. The tyres still scrub and run wide if entry is too fast.
+    if (this.campus) {
+      const excess=Math.max(0,v-this.road.at(c.coast,c.s))
+      dv-=Math.min(38,3.25*excess+.18*Math.max(0,v*v*Math.abs(bend)-c.grip))
+    }
     dv += 1.64*c.slipstream + (c.boosting ? 8.5 : 0)
     dv -= (1-c.throttle)*(2.6+ratio*2.5) + Math.abs(c.drift)*3.5 + (hand?7.3:0)
     if (ratio>1 && !c.boosting) dv-= (ratio-1)*42
@@ -261,18 +305,21 @@ export class Race {
   }
 
   boundary(c) {
-    const limit = edge-Math.abs(Math.sin(c.heading))*1.52
+    const limit = this.road.limit(c.s,c.heading)
     if (Math.abs(c.x)<=limit) return
     const side = Math.sign(c.x)
     c.x = side*limit
     if (side*c.vx<=0) return
-    const force = unit(.24+Math.abs(c.vx)*.08)
+    const force = unit(this.campus ? .31+Math.abs(c.vx)*.102 : .24+Math.abs(c.vx)*.08)
     if (!c.wall) {
-      c.v *= 1-.64*force
+      c.v *= 1-(this.campus ? .78 : .64)*force
       c.impact = Math.max(c.impact,force)
-      c.wall = 1.75*force
+      c.wall = (this.campus ? 2.7 : 1.75)*force
     }
-    c.vx = -side*(.48+force*2.3)
+    // Keep the disturbed car near the verge rather than bouncing it from
+    // side to side across a narrow road, leaving a line for cars behind.
+    if (this.campus) c.heading*=.28
+    c.vx = -side*(this.campus ? .21+force*.65 : .48+force*2.3)
     c.drift *= .25
   }
 
@@ -329,6 +376,7 @@ export class Race {
       c.prevS = c.s
       if (c.finishTime!==null) {
         c.s+=c.v*dt
+        if (this.campus) this.boundary(c)
         continue
       }
       const bend = r.at(r.bend,c.s)

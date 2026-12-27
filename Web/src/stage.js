@@ -53,7 +53,7 @@ export function cubeLighting(scene,renderer,origin,size=256){
   return rt
 }
 const floorShader={
-  uniforms:{...Reflector.ReflectorShader.uniforms,albedo:{value:null},normals:{value:null},rough:{value:null}},
+  uniforms:{...Reflector.ReflectorShader.uniforms,campusMode:{value:0},photo:{value:null},screenRes:{value:new T.Vector2()},albedo:{value:null},normals:{value:null},rough:{value:null}},
   vertexShader:`
     uniform mat4 textureMatrix;
     varying vec4 screen;
@@ -64,7 +64,9 @@ const floorShader={
       gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
     }`,
   fragmentShader:`
-    uniform sampler2D tDiffuse,albedo,normals,rough;
+    uniform sampler2D tDiffuse,albedo,normals,rough,photo;
+    uniform float campusMode;
+    uniform vec2 screenRes;
     varying vec4 screen;
     varying vec2 p;
     void main(){
@@ -83,6 +85,14 @@ const floorShader={
       float stripe=1.-smoothstep(.038,.044,abs(abs(p.x*.68+p.y*.733)-3.3));
       vec3 paint=mix(base*vec3(.35,.48,.64),vec3(.87,.81,.50),stripe*grit);
       vec3 col=paint*(.6+grit)+refl*mix(.5,.085,wet)*(.83+bump.x);
+      if(campusMode>.5){
+        vec2 st=gl_FragCoord.xy/screenRes;
+        vec2 guv=vec2((st.x-.643)*min(1.,screenRes.x/screenRes.y*1.2)+.643,st.y);
+        if(screenRes.x<screenRes.y*1.05)guv=vec2((st.x-.5)*.57+.643,min(.999,st.y+.114));
+        vec3 back=texture2D(photo,guv).rgb;
+        float floorMask=1.-smoothstep(.51,.613,st.y);
+        col=back+floorMask*(.48*base*vec3(.51,.63,.8)+.29*refl*(1.-wet*.6));
+      }
       gl_FragColor=vec4(col,1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
@@ -132,6 +142,25 @@ export class Stage {
     this.capture=cubeLighting(scene,renderer,new T.Vector3(0,.78,0),512)
     for(let o of studioCards)scene.remove(o)
     scene.environmentIntensity=1.04
+    this.bay=scene.children.filter(child=>!child.isLight)
+    this.gates=[img.gate,img.gateDay]
+    const backdrop=this.backdrop=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
+      uniforms:{photo:{value:img.gate},aspect:{value:1}},
+      vertexShader:'varying vec2 st;void main(){st=uv;gl_Position=vec4(position.xy,1.,1.);}',
+      fragmentShader:`
+        uniform sampler2D photo;uniform float aspect;varying vec2 st;
+        void main(){
+          vec2 at=vec2((st.x-.643)*min(1.,aspect*1.2)+.643,st.y);
+          if(aspect<1.05)at=vec2((st.x-.5)*.57+.643,min(.999,st.y+.114));
+          vec3 base=texture2D(photo,at).rgb;
+          gl_FragColor=vec4(base,1.);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }`,
+      depthWrite:false
+    }))
+    backdrop.frustumCulled=false;backdrop.renderOrder=990
+    scene.add(backdrop)
     this.floor=new Reflector(new T.PlaneGeometry(180,180),{textureWidth:1152,textureHeight:648,shader:floorShader,multisample:0})
     let u=this.floor.material.uniforms
     u.albedo.value=img.Tarmac;u.normals.value=img.TarmacN;u.rough.value=img.TarmacR
@@ -157,6 +186,12 @@ export class Stage {
     }
     renderer.setSize(oldSize.x,oldSize.y,false)
   }
+  circuit(campus,day=false){
+    this.bay.forEach(m=>m.visible=!campus)
+    this.backdrop.visible=campus
+    this.floor.material.uniforms.campusMode.value=+campus
+    this.backdrop.material.uniforms.photo.value=this.floor.material.uniforms.photo.value=this.gates[+day]
+  }
   select(index,initial=false){
     this.cars.forEach((car,i)=>car.root.visible=index===i)
     if(!initial){this.offset=(index-this.index===1||this.index-index===2?1:-1)*.32}
@@ -164,6 +199,8 @@ export class Stage {
   }
   render(dt,w,h){
     const cam=this.cam
+    this.backdrop.material.uniforms.aspect.value=w/h
+    this.renderer.getDrawingBufferSize(this.floor.material.uniforms.screenRes.value)
     const slim=w/h<1.05
     let ratio=w/h
     let width=slim?.88:Math.min(.645,1.29/ratio)

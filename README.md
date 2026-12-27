@@ -1,10 +1,16 @@
-# MISTLINE · 雾岭竞速
+# MISTLINE · 西湖大学云谷环线
 
-**[在线开赛](https://alrightlone.github.io/Car-Race/)**　·　[按键和制作说明](Web/README.md)　·　[Blender 赛车源文件](Web/design/Grid.blend)
+**[在线开赛](https://alrightlone.github.io/Car-Race/)**　·　[赛道图](Preview/Web/Yungu.jpg)　·　[按键与制作说明](Web/README.md)　·　[Blender 赛道](Web/design/Yungu.blend)　·　[赛车模型](Web/design/Grid.blend)
 
-三款赛车、七名 AI 对手和一条 5.83 公里环线。按 Enter 发车、W 加速、A / D 转向、S 刹车、Shift 使用氮气。下载仓库后，也可以双击根目录的 [index.html](index.html) 离线玩。
+从学术环发车，经过学术会堂、水环东桥、田径场、南门广场和图书中心。云谷环线全长 2.678 公里，有 15 个路段、3 款赛车和 7 名 AI 对手。按 Enter 发车、W 加速、A / D 转向、S 刹车、Shift 使用氮气。车库右上角的「校园全景」可俯瞰赛道和切换地标，赛事设置可选择夜景或原来的雾岭公路。
 
-[![雾岭竞速浏览器实机画面，点击开赛](Preview/Web/Sprint.jpg)](https://alrightlone.github.io/Car-Race/)
+[![云谷环线实机比赛，点击开赛](Preview/Web/YunguRace.jpg)](https://alrightlone.github.io/Car-Race/)
+
+[![西湖大学云谷校区全景与环线路径](Preview/Web/YunguTour.jpg)](Preview/Web/Yungu.jpg)
+
+校园采用 [Tesla-SHT 的 Westlake Yungu 3D](https://github.com/Tesla-SHT/westlake-yungu-3d) 非官方重建。保留原有校园布局，在东侧林间的草地区段上增加约 54 米的临时比赛垫和缓坡。仅供虚拟竞速，未经校方背书。模型和校园渲染图 © Open Campus 3D · Yungu Campus，[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)。地图 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)。[署名与改编说明](Web/campus/NOTICE.md)
+
+离线游玩请下载根目录的 [index.html](index.html) 并双击打开。GitHub Pages 的 docs 版本使用分包加载，需要同目录的资源文件。
 
 ## 雾岭公路 · Unity 观景与计时版
 

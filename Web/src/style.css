@@ -217,3 +217,59 @@ body:not([data-mode=garage]) #vignette{display:block;background:radial-gradient(
 #leaderboard div{gap:.74em}
 #leaderboard small{margin-left:auto;color:#d1d5dd;font-weight:600;font-size:.72em;font-style:normal}
 #leaderboard .active small{color:#354318}
+#credits{color:#c6cbd1;font-weight:500;font-size:.9em;letter-spacing:.04em;text-decoration:underline;text-underline-offset:.24em;text-decoration-color:#fff4;margin-right:9vw}
+#credits:hover,article a{color:var(--lime)}
+#sector{position:absolute;left:3.6vw;bottom:min(calc(5.8vh + 15.3vw),37vh);font-size:1.05em;letter-spacing:.13em;font-weight:700;text-shadow:0 .1em .4em #020410}
+#sector:not(:empty):before{content:"";background:var(--lime);display:inline-block;width:.25em;height:.86em;transform:skewX(-15deg);margin-right:.63em}
+#attribution{position:absolute;bottom:.8vh;left:3.5vw;color:#fff;font-size:clamp(9px,.7vw,13px);text-shadow:0 1px 4px black;font-weight:500}
+#raceConfig .option{margin:0 0 1em}
+#raceConfig .option p{margin-bottom:.34em}
+#loadcampus{position:absolute;inset:0;background-position:center;background-size:cover;filter:brightness(.44);mask-image:linear-gradient(#000,#0007)}
+#loading>*:not(#loadcampus){position:relative}
+body[data-campus=true] #garage{background:linear-gradient(90deg,#050a12f7,#040a14cc 18%,#0409103b 40%,transparent 62%),linear-gradient(0deg,#06080bfe,#050a10ef 11%,#070a10ad 22%,transparent 42%),linear-gradient(#030812b9,transparent 21%)}
+@media(max-aspect-ratio:21/20){
+  body[data-campus=true] #garage{background:linear-gradient(#070b11f9,#06090fe0 22%,transparent 40%,transparent 52%,#06090ef2 76%,#07090cf7)}
+  #credits{margin:0;position:absolute;left:0;bottom:.16em}
+  #sector{bottom:calc(6vh + 25vw)}
+}
+@media(pointer:coarse){
+  #sector{display:none}
+  #attribution{font-size:8px;left:50%;transform:translateX(-50%);width:max-content;max-width:98vw;text-align:center}
+}
+body[data-mode=tour] #view{cursor:grab}
+#tour{background:linear-gradient(#060910ab,transparent 22%,transparent 56%,#060910dc);text-shadow:0 2px 6px #0005}
+#routeOverlay{position:absolute;inset:0;width:100%;height:100%}
+#tour nav button:not(#tourBack){width:auto;padding:0 1.18em;border-radius:2em}
+#placeCaption,#tourRail,#tour>small{position:absolute;left:var(--pad)}
+#placeCaption{bottom:19vh;filter:drop-shadow(0 2px 7px #050911d4)}
+#placeName{font-size:2.56em;letter-spacing:.07em;margin:.2em 0 .1em;font-weight:800}
+#guideHint{font-size:.89em;font-weight:500}
+#tourRail{display:flex;align-items:center;justify-content:space-between;bottom:7vh;right:var(--pad);gap:2vw}
+#tour>small{bottom:2.1vh;font-size:max(9px,.75em);color:#fff}
+#stations{display:flex;gap:.42em;pointer-events:auto;overflow-x:auto;touch-action:pan-x;padding:.32em}
+#stations button{border-radius:.32em;padding:.93em 1.3em;background:#0a101b91;backdrop-filter:blur(12px);border:1px solid #ffffff4a;white-space:nowrap}
+#stations button.chosen{color:var(--lime);border-color:var(--lime);background:#050d13c9}
+#tourStart{font-size:1.13em}
+@media(max-aspect-ratio:21/20),(max-width:830px){
+  #stations button{padding:.8em}
+  #tourRail{bottom:9vh}
+  #tour nav button:not(#tourBack){padding:0 .72em}
+  #placeCaption{bottom:17vh}
+  #tourStart{font-size:1em;gap:.35em;padding:.9em}
+}
+@media(max-width:610px){
+  #tour .brand{font-size:0}
+  #tour header{justify-content:flex-end}
+  #visit.help{width:auto;border-radius:2em;padding:0 .88em;gap:.4em}
+  #visit.help span{display:inline;font-size:.8em}
+  #helpBtn,#fullscreen{display:none}
+  #sector{font-size:.8em}
+}
+@media(max-aspect-ratio:21/20){
+  #tour>small{right:var(--pad);text-align:center}
+  #tourStart{flex:none}
+  #stations{min-width:0;gap:.36em}
+  #stations button{font-size:.95em}
+  #credits{font-size:.88em;bottom:.92em}
+  footer .touchHint{position:relative;bottom:1em}
+}

@@ -5,12 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#080b0e">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23080b0e'/%3E%3Cpath fill='%23d1ff36' d='M3 48 20 16h9L12 48zm14 0 17-32h9L26 48zm14 0 17-32h9L40 48zm14 0 10-19 6 19z'/%3E%3C/svg%3E">
-<title>MISTLINE  /  雾岭竞速</title>
+<title>MISTLINE · 西湖大学云谷校区 | 雾岭竞速</title>
 <style>/*styles*/</style>
 </head>
 <body data-mode="garage">
 <svg width="0" height="0" class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
   <symbol id="mark" viewBox="0 0 64 30"><path fill="currentColor" stroke="none" d="M0 29 16 1h10L10 29zm15 0L31 1h10L25 29zm15 0L46 1h10L40 29zm15 0 11-19 7 19z"/></symbol>
+  <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.25" ry="9.5"/><path d="M3 12h18"/></symbol>
   <symbol id="sound" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
   <symbol id="mute" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 9l6 6m0-6-6 6"/></symbol>
   <symbol id="full" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
@@ -32,8 +33,9 @@
 <div id="vignette"></div>
 <section id="garage">
   <header>
-    <div class="brand"><svg><use href="#mark"/></svg>MISTLINE<span>雾岭竞速</span></div>
+    <div class="brand"><svg><use href="#mark"/></svg>MISTLINE<span id="edition">西湖大学 · 云谷校区</span></div>
     <nav>
+      <button id="visit" class="help" aria-label="校园全景"><svg><use href="#globe"/></svg><span>校园全景</span></button>
       <button id="helpBtn" class="help" aria-label="操作说明"><svg><use href="#keyboard"/></svg><span>操作说明</span></button>
       <button id="soundBtn" title="音效 (M)" aria-label="音效"><svg><use href="#sound"/></svg></button>
       <button id="fullscreen" title="全屏 (F)" aria-label="全屏"><svg><use href="#full"/></svg></button>
@@ -54,16 +56,25 @@
     <div id="choices" role="group" aria-label="选择赛车"></div>
     <button id="event" aria-label="设置赛事">
       <svg id="outline" viewBox="-5 -5 110 110"><path/></svg>
-      <span><b>雾岭环线<svg><use href="#tune"/></svg></b><small id="details"></small></span>
+      <span><b><span id="trackName">云谷环线</span><svg><use href="#tune"/></svg></b><small id="details"></small></span>
     </button>
     <button class="primary" id="start">开始比赛<svg><use href="#go"/></svg></button>
   </div>
   <footer>
     <div class="hints"><span><kbd>←</kbd><kbd>→</kbd>切换赛车</span><span><svg><use href="#mouse"/></svg>拖动旋转</span></div>
     <span class="touchHint">左右滑动旋转赛车</span>
-    <div class="record">个人最佳 <b id="best">--:--.---</b></div>
+    <button id="credits">场景署名 ↗</button><div class="record">个人最佳 <b id="best">--:--.---</b></div>
     <span class="enter"><kbd>ENTER</kbd> 开始比赛</span>
   </footer>
+</section>
+<section id="tour" hidden>
+  <canvas id="routeOverlay"></canvas>
+  <header><div class="brand"><svg><use href="#mark"/></svg>MISTLINE<span>西湖大学 · 云谷校区</span></div>
+    <nav><button id="routeVis">隐藏赛道</button><button id="toggleTime">切换夜景</button><button id="tourBack" aria-label="返回车库"><svg><use href="#close"/></svg></button></nav>
+  </header>
+  <div id="placeCaption"><div class="eyebrow"><i></i>云谷校区</div><h2 id="placeName"></h2><span id="guideHint"></span></div>
+  <div id="tourRail"><div id="stations"></div><button id="tourStart" class="primary">开始比赛<svg><use href="#go"/></svg></button></div>
+  <small>非官方重建　·　Open Campus 3D · Yungu Campus · CC BY-SA 4.0　© OpenStreetMap contributors</small>
 </section>
 <section id="hud" hidden>
   <div id="rank"><span>名次</span><b id="place">8</b><i>/ 8</i></div>
@@ -71,7 +82,7 @@
   <div id="timing"><span id="lap">第 1 / 1 圈</span><b id="timer">00:00.000</b><div><i id="progress"></i></div></div>
   <div id="buttons"><button id="camBtn" aria-label="切换视角"><svg><use href="#camera"/></svg></button><button id="pauseBtn" aria-label="暂停"><svg><use href="#pause"/></svg></button></div>
   <div id="hint"><svg><use href="#turn"/></svg><span id="advice"></span></div>
-  <canvas id="minimap" width="480" height="460"></canvas>
+  <div id="sector"></div><span id="attribution">Open Campus 3D · Yungu Campus · CC BY-SA 4.0　© OpenStreetMap contributors</span><canvas id="minimap" width="480" height="460"></canvas>
   <div id="speedo">
     <div id="tach"></div>
     <div id="readout"><b id="speed">0</b><span>KM/H</span><i id="gearNum">1</i></div>
@@ -87,6 +98,6 @@
   </div>
 </section>
 <div id="overlay" hidden><article role="dialog" aria-modal="true" aria-labelledby="dialogTitle"><button id="dismiss" aria-label="关闭"><svg><use href="#close"/></svg></button><div id="dialog"></div></article></div>
-<div id="loading"><div class="brand"><svg><use href="#mark"/></svg>MISTLINE</div><div id="bar"><i></i></div><span id="status">载入山景与车辆…</span></div>
+<div id="loading"><div id="loadcampus"></div><div class="brand"><svg><use href="#mark"/></svg>MISTLINE</div><div id="bar"><i></i></div><span id="status">载入车库…</span></div>
 <!--game-->
 </body></html>

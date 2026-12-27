@@ -1,0 +1,75 @@
+import * as T from 'three'
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
+import {surfaceKit} from '../campus/render/materials.js'
+import {grove} from '../campus/render/grove.js'
+import {addBeds} from '../campus/render/planting.js'
+import {addDistrict} from '../campus/render/district.js'
+import {addLamps} from '../campus/render/lamps.js'
+import {localLight} from '../campus/render/sunlight.js'
+import {loadFacades} from '../campus/render/facades.js'
+import {useCampusAssets,readGrid,asset} from '../campus/render/media.js'
+
+// Preserve the original campus model's transforms. Subdivide instance sets for
+// street-level frustum culling without moving a single tree or facade bay.
+function blocks(root){
+  const sets=[],m=new T.Matrix4()
+  root.traverse(obj=>{if(obj.isInstancedMesh)sets.push(obj)})
+  for(const source of sets){
+    let groups=new Map()
+    for(let i=0;i<source.count;i++){
+      source.getMatrixAt(i,m)
+      const cell=Math.floor(m.elements[12]/140)+':'+Math.floor(m.elements[14]/140)
+      if(!groups.has(cell))groups.set(cell,[])
+      groups.get(cell).push(i)
+    }
+    for(const ids of groups.values()){
+      const batch=new T.InstancedMesh(source.geometry,source.material,ids.length)
+      batch.name=source.name;batch.matrix.copy(source.matrix);batch.matrixAutoUpdate=false
+      ids.forEach((id,i)=>{source.getMatrixAt(id,m);batch.setMatrixAt(i,m)})
+      batch.computeBoundingSphere()
+      source.parent.add(batch)
+    }
+    source.removeFromParent();source.dispose()
+  }
+}
+export async function campusScene(renderer,resources,hd=true){
+  useCampusAssets(resources)
+  const loader=new GLTFLoader()
+  const [kit,model]=await Promise.all([
+    surfaceKit(renderer),
+    resources?readGrid('campus.glb').then(bytes=>loader.parseAsync(bytes.buffer,'')):loader.loadAsync(asset('campus.glb'))
+  ])
+  const root=model.scene,base=new Map()
+  root.traverse(o=>{
+    if(!o.isMesh)return
+    const id=model.parser.associations.get(o)?.nodes
+    if(id!=null)base.set(id,o)
+    kit.apply(o)
+    o.geometry.computeBoundingSphere()
+    o.updateMatrix();o.matrixAutoUpdate=false
+  })
+  blocks(root)
+  const [trees,lamps]=await Promise.all([grove(kit),addLamps(root,kit),addDistrict(root,kit)])
+  trees.substitute(root)
+  const beds=addBeds(root,kit)
+  const group=new T.Group()
+  const sky=kit.sky
+  // Also cover the low-far-plane camera used for moving paint reflections.
+  sky.material.vertexShader=sky.material.vertexShader.replace('vec4(mat3(viewMatrix)*position,1.);','vec4(mat3(viewMatrix)*position,1.); gl_Position.z=gl_Position.w;')
+  group.add(root,sky)
+  let detailed,lighting,hasLight=false
+  async function detail(){
+    if(!detailed)detailed=await loadFacades(root,base,kit)
+    if(!lighting&&renderer.capabilities.maxTextureSize>=4096)lighting=await localLight(root,[])
+  }
+  if(hd)await detail()
+  function frame(camera,t,quality,weather='day'){
+    kit.shared.time.value=t
+    kit.setWeather(weather);kit.atmosphereAt(weather,camera.position.y)
+    lamps.visible=weather==='dusk'
+    beds.visible=camera.position.distanceToSquared(beds.boundingSphere.center)<220**2
+    if(detailed)detailed(camera,quality,true)
+    if(lighting&&quality!==hasLight){lighting(quality);hasLight=quality}
+  }
+  return {group,kit,root,frame,detail}
+}

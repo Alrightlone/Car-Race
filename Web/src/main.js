@@ -1,15 +1,17 @@
 import * as T from 'three'
-import {loadAssets} from './assets.js'
+import {campusScene} from './campus.js'
+import {loadAssets,loadCampus,warmCampus} from './assets.js'
 import {Stage} from './stage.js'
 import {World} from './world.js'
 import {Track,clamp} from './track.js'
 import {Race,specs} from './race.js'
+import {Guide} from './guide.js'
 import {HUD} from './hud.js'
 import {GameAudio} from './audio.js'
 
 const $=id=>document.getElementById(id)
 const audio=new GameAudio()
-let options={model:0,difficulty:1,laps:1,quality:1,mute:false,camera:0}
+let options={model:0,course:0,evening:0,difficulty:1,laps:1,quality:matchMedia("(pointer:coarse)").matches?0:1,mute:false,camera:0}
 function read(k){try{return JSON.parse(localStorage.getItem('mistline.v1.'+k))}catch{return null}}
 function write(k,v){try{localStorage.setItem('mistline.v1.'+k,JSON.stringify(v))}catch{}}
 Object.assign(options,read('config')||{})
@@ -19,8 +21,8 @@ function time(t){
   let ms=Math.round(t*1000),n=v=>String(v).padStart(2,'0')
   return n(Math.floor(ms/60000))+':'+n(Math.floor(ms/1000)%60)+'.'+String(ms%1000).padStart(3,'0')
 }
-const bestKey=()=>['best',options.laps,options.difficulty,options.model].join('-')
-let stage,world,renderer,track,assets,race
+const bestKey=()=>[options.course?'best':'yungu-best',options.laps,options.difficulty,options.model].join('-')
+let stage,world,renderer,track,assets,race,guide
 function resize(){
   let scale=Math.min(devicePixelRatio, (options.quality?2070:1350)/innerWidth,(options.quality?1270:813)/innerHeight)
   renderer.setPixelRatio(scale);renderer.setSize(innerWidth,innerHeight,false)
@@ -37,11 +39,24 @@ function choose(n,quiet=false){
   document.querySelectorAll('.meter i').forEach((e,i)=>e.style.width=([spec.top/356,(5.5-spec.accel)/3.2,spec.grip/100][i]*100)+'%')
   document.querySelectorAll('.choice').forEach((e,i)=>e.setAttribute('aria-pressed',i===n))
   $('best').textContent=time(read(bestKey()))
-  $('details').textContent='5.83 KM　·　'+options.laps+' 圈　·　'+['新手','标准','专业'][options.difficulty]
+  $('details').textContent=(track.length/1000).toFixed(2)+' KM　·　'+options.laps+' 圈　·　'+['新手','标准','专业'][options.difficulty]
 }
-const px=p=>[(p.x+45)/13.95,(p.z+1005)/13.95+3]
-function garage(){
+
+const tracks=[],worlds=[]
+function setCourse(){
+  track=tracks[options.course]
+  stage.circuit(track.campus,!options.evening)
+  $('trackName').textContent=track.campus?'云谷环线':'雾岭环线'
+  $('edition').textContent=track.campus?'西湖大学 · 云谷校区':'雾岭竞速'
+  document.body.dataset.campus=String(track.campus)
+  $('credits').hidden=$('visit').hidden=!track.campus
+  if(track.campus&&document.body.dataset.ready==='yes')warmCampus()
+  hud=new HUD(track,track.map,time)
+  const px=track.map
   $('outline').querySelector('path').setAttribute('d','M'+track.points.filter((_,i)=>i%6===0).map(p=>px(p).join(',')).join('L')+'Z')
+ }
+function garage(){
+  setCourse()
   specs.forEach((spec,i)=>{
     const b=document.createElement('button')
     b.className='choice';b.innerHTML='<img alt="" src="'+stage.previews[i]+'"><b>'+spec.name.toUpperCase()+'</b><svg><use href="#check"/></svg>'
@@ -61,7 +76,9 @@ const input=()=>({
   drift:keys.has('Space'),boost:keys.has('ShiftLeft')||keys.has('ShiftRight')
 })
 function setMode(m){
+  if(mode==='tour'&&m!=='tour')guide.close()
   mode=m;document.body.dataset.mode=m
+  $('tour').hidden=m!=='tour'
   $('garage').hidden=m!=='garage'
   $('hud').hidden=!active()
   lastRender=prev=0
@@ -113,16 +130,46 @@ function back(){
   audio.update(null,mode,0)
 }
 const nextFrame=()=>new Promise(r=>requestAnimationFrame(r))
-async function start(){
+async function start(origin){
   if(mode==='loading')return
   release();hidePanel();audio.cue('confirm')
   setMode('loading')
   $('loading').hidden=false
-  $('bar').firstChild.style.width='100%'
+
+  $('loadcampus').style.backgroundImage=track.campus?'url("'+assets.images.aerial.image.src+'")':'none'
+  $('bar').firstChild.style.width='4%'
   $('status').textContent='准备发车 · 8 辆赛车'
   await nextFrame();await nextFrame()
   try{
-    if(!world)world=new World(renderer,track,assets)
+
+    world=worlds[options.course]
+    if(track.campus){
+      const hd=!!options.quality
+      $('status').textContent='载入西湖大学 · 云谷校区'
+      const files=await loadCampus(hd,v=>{
+        $('status').textContent='载入云谷校区　'+Math.round(v*100)+'%'
+        $('bar').firstChild.style.width=4+v*77+'%'
+      })
+      $('status').textContent='准备发车 · 学术环'
+      $('bar').firstChild.style.width='89%'
+      await nextFrame()
+      if(!world)world=new World(renderer,track,assets,await campusScene(renderer,files,hd))
+      else if(hd)await world.campus.detail()
+      world.evening=!!options.evening
+    }else if(!world){
+      await loadAssets(v=>$('bar').firstChild.style.width=5+v*87+'%','valley',assets)
+      track.heights=assets.heights
+      world=new World(renderer,track,assets)
+    }
+    worlds[options.course]=world
+    if(origin==='tour'&&track.campus){
+      guide??=new Guide(world)
+      guide.hd=!!options.quality;guide.open()
+      setMode('tour');guide.draw(0)
+      $('loading').hidden=true
+      return
+    }
+    $('bar').firstChild.style.width='100%'
     race=new Race(track,options.model,options.difficulty,options.laps)
     world.reset(race);hud.reset()
     world.render(race,0,options.camera,false,!options.quality,3)
@@ -130,7 +177,11 @@ async function start(){
     setMode('countdown');hud.draw(race,mode,countdown)
     $('loading').hidden=true
     if(document.hidden)pause()
-  }catch(e){fail(e)}
+  }catch(e){
+    console.error(e);$('loading').hidden=true;back()
+    panel('retry-load','赛道加载中断','<p class="note">请检查连接，或在设置中选择流畅画质再试。</p><button id="retry" class="primary">重新载入</button><button class="alt" id="loadSettings">赛事设置</button>')
+    $('retry').onclick=start;$('loadSettings').onclick=settings
+  }
 }
 function help(){
   const rows=[
@@ -142,19 +193,25 @@ function help(){
   $('ok').onclick=dismiss
 }
 function settings(){
-  const choices=[['difficulty','对手难度',['新手','标准','专业']],['laps','比赛圈数',['1 圈','2 圈','3 圈']],['camera','起跑视角',['跟车','车头','远景']],['quality','画质',['流畅','高清']]]
+  const choices=[['course','赛道',['西湖大学 · 云谷','雾岭公路']],['evening','校园光景',['日间','蓝调夜景']],['difficulty','对手难度',['新手','标准','专业']],['laps','比赛圈数',['1 圈','2 圈','3 圈']],['camera','起跑视角',['跟车','车头','远景']],['quality','画质',['流畅','高清']]]
   let temp={...options}
-  panel('settings','赛事设置',choices.map(([k,name,c])=>'<div class="option"><p>'+name+'</p><div>'+c.map((word,i)=>{
+  panel('settings','赛事设置','<div id="raceConfig">'+choices.map(([k,name,c])=>'<div class="option" id="config-'+k+'"><p>'+name+'</p><div>'+c.map((word,i)=>{
     const val=k==='laps'?i+1:i
     return '<button data-setting="'+k+'" data-val="'+val+'" class="'+(val===temp[k]?'selected':'')+'">'+word+'</button>'
-  }).join('')+'</div></div>').join('')+'<p class="note">雾岭环线全长 5.83 公里。你将与 7 名 AI 车手同场竞速，个人最佳成绩按车型、难度和圈数分别保存。</p><button class="primary" id="save">确认设置</button>')
+  }).join('')+'</div></div>').join('')+'</div><p class="note" id="courseInfo"></p><button class="primary" id="save">确认设置</button>')
+  function describe(){
+    const circuit=tracks[temp.course]
+    $('config-evening').hidden=!circuit.campus
+    $('courseInfo').textContent='单圈 '+(circuit.length/1000).toFixed(2)+' 公里　·　'+(circuit.campus?'学术环、西侧桥、南广场和田径场。':'湖畔、斜拉桥和山口。')+'与 7 名 AI 车手同场竞速。'
+  }
+  describe()
   document.querySelectorAll('[data-setting]').forEach(b=>b.onclick=()=>{
-    temp[b.dataset.setting]=Number(b.dataset.val)
+    temp[b.dataset.setting]=Number(b.dataset.val);describe()
     for(let btn of b.parentNode.children)btn.classList.toggle('selected',btn===b)
     audio.cue('select')
   })
   $('save').onclick=()=>{
-    temp.mute=options.mute;options=temp;choose(options.model,true)
+    temp.mute=options.mute;options=temp;setCourse();choose(options.model,true)
     resize();hidePanel();audio.cue('confirm')
   }
 }
@@ -191,20 +248,35 @@ function events(){
   })
   let tabbing=false
   addEventListener('pointerdown',()=>{tabbing=false;audio.unlock()},true)
+  $('visit').onclick=()=>start('tour')
+  $('tourStart').onclick=start;$('tourBack').onclick=back
+  $('view').onwheel=e=>{
+    if(mode!=='tour')return
+    e.preventDefault()
+    guide.zoom=clamp(guide.zoom*Math.exp(e.deltaY*.0014),.18,1.65)
+  }
+  $('credits').onclick=()=>{
+    panel('credits','云谷校区',`<p class="note">校园模型来自 <a href="https://github.com/Tesla-SHT/westlake-yungu-3d" target="_blank" rel="noopener">Open Campus 3D · Yungu Campus</a>，由 Tesla-SHT 发布。建筑和水系保留原模型布局。游戏加入虚拟赛道、导向标志和临时铺板。</p>
+    <p class="note">校园场景与渲染图按 <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a> 共享。地图 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>，ODbL 1.0。Contains modified Copernicus Sentinel data 2026. Terrain from Mapzen / Tilezen.</p>
+    <p class="note">校园为非官方重建，尺寸含估算。仅作虚拟游戏，未经学校背书。<a href="https://github.com/Alrightlone/Car-Race/tree/main/Web/campus" target="_blank" rel="noopener">素材与授权</a></p><button class="primary" id="ok">返回车库</button>`)
+    $('ok').onclick=dismiss
+  }
   $('helpBtn').onclick=help;$('dismiss').onclick=dismiss
   $('overlay').onclick=e=>{if(e.target===$('overlay')&&modal!=='finish')dismiss()}
   $('settings').onclick=$('event').onclick=settings
   $('fullscreen').onclick=fullscreen;$('soundBtn').onclick=toggleSound
   $('start').onclick=start;$('pauseBtn').onclick=pause;$('camBtn').onclick=changeCamera
   $('view').onpointerdown=e=>{
+    if(mode==='tour')return guide.down(e)
     if(mode!=='garage'||modal)return
     drag={id:e.pointerId,x:e.clientX,a:stage.angle}
     $('view').setPointerCapture(e.pointerId)
   }
   $('view').onpointermove=e=>{
+    if(mode==='tour')return guide.move(e)
     if(drag?.id===e.pointerId)stage.angle=drag.a+(e.clientX-drag.x)/innerWidth*6.28
   }
-  $('view').onlostpointercapture=()=>drag=null
+  $('view').onlostpointercapture=e=>{drag=null;if(guide)guide.up(e)}
   for(const btn of document.querySelectorAll('[data-drive]')){
     btn.onpointerdown=e=>{btn.setPointerCapture(e.pointerId);keys.add(btn.dataset.drive);btn.classList.add('down')}
     btn.onlostpointercapture=btn.onpointerup=btn.onpointercancel=()=>{btn.classList.remove('down');keys.delete(btn.dataset.drive)}
@@ -217,6 +289,13 @@ function events(){
     if(code==='Tab')tabbing=true
     if(e.repeat)return
     audio.unlock()
+    if(mode==='tour'){
+      if(code==='Escape')back()
+      if(code==='ArrowLeft')guide.select(guide.i-1)
+      if(code==='ArrowRight')guide.select(guide.i+1)
+      if(code==='Enter'){e.preventDefault();start()}
+      return
+    }
     if(code==='KeyM')return toggleSound()
     if(code==='KeyF')return fullscreen()
     if(code==='Escape'||code==='KeyP'){
@@ -252,6 +331,8 @@ function animate(now){
   if(mode==='garage'&&(drag||now-lastRender>=31)&&!document.hidden){
     stage.render(lastRender?(now-lastRender)/1000:0,innerWidth,innerHeight)
     lastRender=now
+  }else if(mode==='tour'&&now-lastRender>=30){
+    guide.draw(lastRender?(now-lastRender)*.001:0);lastRender=now
   }else if(active()){
     const cmd=input()
     if(mode==='countdown'){
@@ -276,7 +357,8 @@ function animate(now){
 function fail(e){
   console.error(e)
   $('loading').hidden=false
-  $('status').textContent='无法启动 3D 画面。请使用支持 WebGL 2 的新版浏览器并开启硬件加速。'+(e?.message||'')
+  $('status').textContent='无法载入游戏，请检查连接和浏览器的 WebGL 2 支持。'+(e?.message||'')
+  const retry=document.createElement('button');retry.className='primary';retry.textContent='重新载入';retry.onclick=()=>location.reload();$('loading').append(retry)
 }
 async function boot(){
   renderer=new T.WebGLRenderer({canvas:$('view'),alpha:true,antialias:true,powerPreference:'high-performance'})
@@ -284,13 +366,13 @@ async function boot(){
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
   assets=await loadAssets(v=>$('bar').firstChild.style.width=v*88+'%')
   await document.fonts.ready
-  track=new Track(assets)
+  tracks.push(new Track({route:assets.campus}),new Track(assets))
   stage=new Stage(renderer,assets,options.model);resize()
   garage();updateAudio()
-  hud=new HUD(track,px,time)
   stage.render(.02,innerWidth,innerHeight)
   $('view').addEventListener('webglcontextlost',()=>fail(new Error('图形上下文已丢失，请重新载入。')))
   events()
+  if(track.campus)warmCampus()
   $('loading').hidden=true;document.body.dataset.ready='yes'
   requestAnimationFrame(animate)
 }

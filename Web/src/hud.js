@@ -13,6 +13,7 @@ export class HUD{
     })
     path.closePath()
     this.rpms=[]
+    $('tach').replaceChildren()
     for(let i=0;i<25;i++){
       const b=document.createElement('i')
       $('tach').appendChild(b);this.rpms.push(b)
@@ -54,6 +55,8 @@ export class HUD{
   }
   draw(race,mode,countdown){
     const p=race.player
+    $('sector').textContent=this.track.section(p.s)
+    $('attribution').hidden=!this.track.campus
     $('speed').textContent=Math.round(p.v*3.6)
     $('place').textContent=p.rank
     $('gearNum').textContent=p.gear

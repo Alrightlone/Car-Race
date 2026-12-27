@@ -1,0 +1,60 @@
+import {chromium} from 'playwright-core'
+import assert from 'node:assert/strict'
+import {mkdir} from 'node:fs/promises'
+const url=process.env.GAME_URL||new URL('../../index.html',import.meta.url).href
+const dir=process.env.SHOTS
+if(dir)await mkdir(dir,{recursive:true})
+const browser=await chromium.launch({headless:true,channel:'chrome',args:['--enable-webgl','--enable-unsafe-swiftshader']})
+const errors=[]
+try{
+ const p=await browser.newPage({viewport:{width:1440,height:850}})
+ p.setDefaultTimeout(100000)
+ p.on('pageerror',e=>errors.push(e.message))
+ p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,520))})
+ const snap=async n=>{await p.waitForTimeout(175);if(dir)await p.screenshot({path:dir+'/'+n+'.jpg',quality:94})}
+ const mode=s=>p.waitForFunction(s=>document.body.dataset.mode===s,s)
+ const res=await p.goto(url,{timeout:90000})
+ console.log(res.status(),url)
+ await p.waitForFunction(()=>document.body.dataset.ready==='yes')
+ assert.equal(await p.locator('#trackName').innerText(),'云谷环线')
+ await snap('Start')
+ await p.click('#visit')
+ await mode('tour')
+ await snap('Map')
+ await p.click('#routeVis')
+ await p.mouse.move(910,531);await p.mouse.down()
+ await p.mouse.move(752,600,{steps:6});await p.mouse.up()
+ await p.mouse.wheel(0,-240)
+ await snap('Bird')
+ for(let i=1;i<=6;i++){
+   await p.locator('#stations button').nth(i).click()
+   console.log('view',i,await p.locator('#placeName').innerText())
+   await snap('View'+i)
+ }
+ await p.click('#toggleTime')
+ await p.locator('#stations button').nth(1).click()
+ await snap('SouthNight')
+ await p.click('#tourStart')
+ await mode('countdown')
+ await snap('Grid')
+ await p.keyboard.down('w')
+ await mode('race')
+ await p.waitForFunction(()=>+document.querySelector('#speed').textContent>65)
+ await p.keyboard.down('Shift')
+ await p.waitForTimeout(600)
+ await snap('Race')
+ console.log('Yungu race',await p.locator('#sector').innerText(),await p.locator('#speed').innerText(),'km/h')
+ await p.keyboard.up('Shift');await p.keyboard.up('w')
+ await p.keyboard.press('Escape');await p.click('#leave')
+ await p.click('#event');await p.click('[data-setting="evening"][data-val="1"]');await p.click('#save')
+ await snap('DuskGarage');await p.click('#start');await mode('countdown');await snap('Dusk')
+ await p.keyboard.press('Escape');await p.click('#leave')
+ await p.click('#settings');await p.click('[data-setting="course"][data-val="1"]');await p.click('#save')
+ assert.equal(await p.locator('#trackName').innerText(),'雾岭环线')
+ await p.click('#start');await mode('countdown');await snap('Original')
+ await p.keyboard.press('Escape');await p.click('#leave')
+ await p.click('#settings');await p.click('[data-setting="course"][data-val="0"]');await p.click('#save')
+ await p.click('#visit');await mode('tour');await p.click('#tourBack')
+ await mode('garage')
+ console.log('PASS - tour, grid, arcade, dusk, alternate circuit and return.')
+}finally{await browser.close();console.log('Errors:',errors.slice(0,4));assert.equal(errors.length,0)}

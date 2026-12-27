@@ -6,8 +6,16 @@ export class Track {
     this.length=route.length
     this.step=route.step
     this.heights=heights
+    this.campus=!!route.widths
+    this.connection=route.connection
+    this.widths=route.widths
+    this.sections=route.sections||[]
     this.points=route.points.map(([x,y,z])=>new Vector3(x,y,z))
     this.count=this.points.length
+    const xs=this.points.map(p=>p.x),zs=this.points.map(p=>p.z)
+    const west=Math.min(...xs),east=Math.max(...xs),north=Math.min(...zs),south=Math.max(...zs)
+    let scale=94/Math.max(east-west,south-north)
+    this.map=p=>[50+(p.x-(west+east)*.5)*scale,50+(p.z-(north+south)*.5)*scale]
     const at=(i)=>this.points[mod(i,this.count)]
     this.angles=this.points.map((p,i)=>Math.atan2(at(i+2).x-at(i-2).x,at(i-2).z-at(i+2).z))
     this.slopes=this.points.map((p,i)=>(at(i+2).y-at(i-2).y)/(4*this.step))
@@ -22,6 +30,12 @@ export class Track {
     return a+delta*(n-i)
   }
   slope(s){return this.sample(this.slopes,s)}
+  halfWidth(s){return this.widths?this.sample(this.widths,s):6.2}
+  section(s){
+    const at=mod(s,this.length)
+    for(let i=this.sections.length-1;i>=0;i--)if(this.sections[i].at<=at)return this.sections[i].name
+    return this.sections.at(-1)?.name||''
+  }
   curve(s){return this.sample(this.curves,s)}
   yaw(s){return this.sample(this.angles,s,true)}
   pos(s,x=0,y=0,out=new Vector3()){
