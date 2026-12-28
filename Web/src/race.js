@@ -1,3 +1,4 @@
+import {HELL,difficulties,prepareHell,driveHell} from './hell.js'
 import {attempt,resetFlight,runZones,checkCut,chooseZone,courseZones,gates} from './challenge.js'
 // Road-relative dynamics. s is cumulative distance around the centreline;
 // x, lateral speed, yaw and bend curvature are positive to the driver's right.
@@ -40,7 +41,7 @@ function createCar(id, grid, model, difficulty, campus) {
     out:0,alt:0,vy:0,pitch:0,pulse:0,compression:0,air:false,airTime:0,toLand:0,
     attempt:0,ignoreDrift:false,pressed:false,ramp:null,lastPad:-1,
     jumps:0,perfect:0,longest:0,pads:0,
-    line, targetX: x, pace, reaction: reaction * [.6, .45, .3][difficulty],
+    line, targetX: x, pace, reaction: reaction * [.6, .45, .3, .11][difficulty],
     nextPlan: 0, input: {throttle:0, brake:0, steer:0, drift:false, boost:false}
   }
 }
@@ -106,6 +107,7 @@ export class Race {
     this.track = track
     this.gp = !!(track.gp??track.campus)
     this.destination = !!track.destination
+    if(!Number.isInteger(difficulty)||!difficulties[difficulty])difficulty=1
     this.difficulty = difficulty
     this.laps = Number.isSafeInteger(laps) ? clamp(laps,1,999) : 1
     this.format=format
@@ -125,13 +127,17 @@ export class Race {
     this.cars = [this.player, ...drivers.map((d,i) => createCar(i+1,i,d[1],difficulty,this.gp))]
     this.order = this.cars.slice()
     const cornerPace = this.gp ? [.78, this.destination ? .835 : .85, .96] : [.805, .84, .95]
-    this.launchPace = (this.gp ? [.83, .97, 1.06] : [.83, .94, 1.04])[difficulty]
-    this.steeringAssist = this.gp ? [.57, .455, .455][difficulty] : .63
+    this.launchPace = (this.gp ? [.83, .97, 1.06, 1] : [.83, .94, 1.04, 1])[difficulty]
+    this.steeringAssist = this.gp ? [.57, .455, .455, .455][difficulty] : .63
     if (this.gp) {
       const novice = difficulty===0
       for (const c of this.cars) c.coast=this.road.speeds(c.grip*(novice ? .94 : 1.06),novice ? 17 : 21,c.top)
     }
     for (const car of this.cars.slice(1)) {
+      if(difficulty===HELL){
+        prepareHell(this,car)
+        continue
+      }
       const skill = car.pace * cornerPace[difficulty] * (format?[1,1.012,1.022][difficulty]:1)
       car.plan = this.road.speeds(car.grip * skill*skill, 16*skill, car.top*skill)
     }
@@ -250,6 +256,7 @@ export class Race {
   }
 
   driveAI(c, bend) {
+    if(this.difficulty===HELL)return driveHell(this,c,bend)
     const cmd = c.input
     if (this.time<c.reaction) return cmd
     const r = this.road
@@ -312,7 +319,7 @@ export class Race {
     if(!cmd.drift)c.ignoreDrift=false
     if(c.air){
       if(!c.id&&cmd.drift&&!c.pressed)attempt(c)
-      if(c.id&&c.toLand<.21&&(c.jumps*3+c.id*7+this.strategy)%10<[1,4,8][this.difficulty])attempt(c)
+      if(c.id&&c.toLand<.21&&(c.jumps*3+c.id*7+this.strategy)%10<[1,4,8,10][this.difficulty])attempt(c)
     }
     c.pressed=!!cmd.drift
     const hand = cmd.drift && !c.ignoreDrift && !c.air && !c.ramp && c.v>8

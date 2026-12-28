@@ -1,8 +1,9 @@
+import {difficultyIds} from '../src/hell.js'
 import {locations,destinationTrack} from '../src/destinations.js'
 // Run with "npm test". For a single run, pass model / difficulty / test driver / laps.
 // TRACE=1 node tools/test-race.mjs 0 1 1 2 logs the field every five simulated seconds.
 // Set CAMPUS=1 for an individual run on the Yungu circuit.
-// Set DESTINATION=london, giza or kamakura for a new destination.
+// Use difficulty 3 for Hell. Set DESTINATION=london, giza, kamakura, neon or orbit.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { Race, specs } from '../src/race.js'
@@ -326,7 +327,7 @@ function check(index,diff,mode,laps=1,track=mountain) {
   race.step(dt,{throttle:1})
   assert.equal(race.time,finish)
   assert.equal(p.finishTime,finish)
-  console.log(track.destination?.name||(track.gp?'Yungu':'Mountain'), specs[index].name, ['easy','normal','hard'][diff], ['full throttle','keyboard','pace'][mode],
+  console.log(track.destination?.name||(track.gp?'Yungu':'Mountain'), specs[index].name, difficultyIds[diff], ['full throttle','keyboard','pace'][mode],
     laps+'L', 'P'+p.rank, finish.toFixed(2)+'s', Math.round(peak*3.6)+'km/h',
     swaps+' lead changes',walls+' wall hits',race.cleanPasses+' clean passes')
   assert.ok(race.cleanPasses<=(track.gp?7*laps:0))

@@ -8,6 +8,8 @@
     "build": "node tools/build.mjs",
     "check-garage": "node tools/check-garage.mjs",
     "check-rush": "node tools/check-rush.mjs",
+    "test-hell": "node tools/test-hell.mjs",
+    "check-hell": "node tools/check-hell.mjs",
     "check-ui": "node tools/check-ui.mjs",
     "check-lap": "node tools/run-lap.mjs",
     "check-campus": "node tools/check-campus.mjs && node tools/check-campus.mjs --camera",

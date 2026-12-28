@@ -1,3 +1,4 @@
+import {HELL} from './hell.js'
 import {airWindow,onApproach} from './challenge.js'
 import {clamp} from './track.js'
 const $=id=>document.getElementById(id)
@@ -158,6 +159,10 @@ export class HUD{
         const c=live[first+i]
         if(c===p)return
         let m=Math.round(Math.abs(c.s-p.s))
+        // Warn only about the driver fighting for our place, not lapped traffic.
+        const chase=race.difficulty===HELL&&mode==='race'&&
+          c.rank===p.rank+1&&c.finishTime===null&&m<25&&c.v>p.v+1
+        el.parentElement.classList.toggle('closing',chase)
         el.textContent=c.finishTime?'FIN':(c.s>p.s?'+':'−')+(m>=1000?(m/1000).toFixed(1)+'k':m+'m')
       })
     }

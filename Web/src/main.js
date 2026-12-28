@@ -6,7 +6,8 @@ import {Stage} from './stage.js'
 import {locations,destinationTrack} from './destinations.js'
 import {World} from './world.js'
 import {Track,clamp} from './track.js'
-import {formats,formatIds,attempt,burst} from './challenge.js'
+import {formats,formatIds,attempt,launchBoost} from './challenge.js'
+import {difficulties,difficultyIds,HELL} from './hell.js'
 import {Race,specs} from './race.js'
 import {Guide} from './guide.js'
 import {HUD} from './hud.js'
@@ -20,6 +21,11 @@ function write(k,v){try{localStorage.setItem('mistline.v1.'+k,JSON.stringify(v))
 Object.assign(options,read('config')||{})
 const cameras=['跟车','驾驶席','远景','车头']
 const shortcut=new URLSearchParams(location.search)
+const difficultyId=difficultyIds.indexOf(shortcut.get('difficulty'))
+if(difficultyId>=0)options.difficulty=difficultyId
+if(!Number.isInteger(options.difficulty)||!difficulties[options.difficulty])options.difficulty=1
+const requestedLaps=shortcut.get('laps')
+if(/^[1-9]\d{0,2}$/.test(requestedLaps))options.laps=Number(requestedLaps)
 const formatId=formatIds.indexOf(shortcut.get('mode'))
 if(formatId>=0)options.format=formatId
 if(!Number.isInteger(options.format)||!formats[options.format])options.format=1
@@ -80,7 +86,8 @@ function choose(n,quiet=false){
   centerCard(!quiet)
   $('best').textContent=time(read(bestKey()))
   $('formatTitle').textContent=formats[options.format]
-  $('details').textContent=(track.length/1000).toFixed(2)+' KM　·　'+options.laps+' 圈　·　'+['新手','标准','专业'][options.difficulty]
+  document.body.dataset.difficulty=difficultyIds[options.difficulty]
+  $('details').innerHTML=(track.length/1000).toFixed(2)+' KM　·　'+options.laps+' 圈　·　<span>'+difficulties[options.difficulty]+'</span>'
 }
 
 const tracks=[],worlds=[]
@@ -288,7 +295,7 @@ function help(){
   $('ok').onclick=dismiss
 }
 function settings(){
-  const choices=[['course','赛道',locations.map(loc=>loc.name)],['format','赛制',formats],['evening','校园光景',skies],['difficulty','对手难度',['新手','标准','专业']],['laps','比赛圈数',['1 圈','2 圈','3 圈']],['camera','起跑视角',cameras],['line','过弯引导线',['关闭','开启']],['quality','画质',['流畅','高清']]]
+  const choices=[['course','赛道',locations.map(loc=>loc.name)],['format','赛制',formats],['evening','校园光景',skies],['difficulty','对手难度',difficulties],['laps','比赛圈数',['1 圈','2 圈','3 圈']],['camera','起跑视角',cameras],['line','过弯引导线',['关闭','开启']],['quality','画质',['流畅','高清']]]
   let temp={...options}
   panel('settings','赛事设置','<div id="raceConfig">'+choices.map(([k,name,c])=>'<div class="option" id="config-'+k+'"><p>'+name+'</p><div>'+c.map((word,i)=>{
     const val=k==='laps'?i+1:i
@@ -299,6 +306,11 @@ function settings(){
     return '<button data-setting="'+k+'" data-val="'+val+'" class="'+(val===temp[k]?'selected':'')+'">'+word+'</button>'
   }).join('')+'</div></div>').join('')+'</div><p class="note" id="courseInfo"></p><button class="primary" id="save">确认设置</button>')
   $('config-format').insertAdjacentHTML('beforeend','<small id="formatHelp"></small>')
+  const levels=$('config-difficulty')
+  const hellButton=levels.querySelector('[data-val="'+HELL+'"]')
+  hellButton.classList.add('inferno')
+  levels.querySelector('p').insertAdjacentHTML('beforeend','<span id="hellInfo" hidden></span>')
+  hellButton.setAttribute('aria-describedby','hellInfo')
   const lapRow=$('config-laps')
   lapRow.querySelector('p').innerHTML='<label for="lapInput">比赛圈数</label> <span id="lapHelp">自定义 1–999 圈</span>'
   lapRow.lastElementChild.insertAdjacentHTML('beforeend',`
@@ -328,6 +340,11 @@ function settings(){
   $('more').onclick=()=>adjust(1)
   function describe(){
     const circuit=tracks[temp.course]
+    $('hellInfo').hidden=temp.difficulty!==HELL
+    $('hellInfo').textContent=temp.format?'弹射起步 · 贴身反超 · 冲刺抢位':'极限制动 · 贴身反超 · 冲刺抢位'
+    for(const button of levels.querySelectorAll('button')){
+      button.setAttribute('aria-pressed',Number(button.dataset.val)===temp.difficulty)
+    }
     $('formatHelp').textContent=[
       '无跳台和加速带。把握刹车点，利用尾流和氮气抢位。',
       '橙色跳台飞跃，绿条亮起时轻点空格或漂移键加速落地。青色加速带直接提速。',
@@ -382,7 +399,15 @@ function finish(){
   const title=p.out?'遭淘汰 · 第 '+p.rank+' 名':p.rank===1?'冠军！':'完赛 · 第 '+p.rank+' 名'
   const result=p.out?'<b class="knocked">已跑 '+(Math.max(0,p.s)/1000).toFixed(2)+' KM</b>':'<b class="finaltime">'+time(p.finishTime)+'</b>'
   const stats=race.format?'<p class="note">完美落地 '+p.perfect+' / '+p.jumps+'　·　最远飞跃 '+Math.round(p.longest)+' m　·　加速带 '+p.pads+' 次</p>':''
-  panel('finish',title,result+'<p class="note">'+note+(track.gp||race.format?'　·　干净超车 '+race.cleanPasses+' 次':'')+'</p>'+stats+rows.join('')+'<button id="retry" class="primary">再赛一场</button><button id="leave" class="alt">返回选车</button>',false)
+  let margin=''
+  if(race.difficulty===HELL&&!p.out){
+    const rival=race.order[p.rank===1?1:0]
+    const delta=rival.finishTime===null
+      ?Math.max(0,track.length*race.laps-rival.s).toFixed(1)+' m'
+      :Math.abs(p.finishTime-rival.finishTime).toFixed(3)+' s'
+    margin='<p class="duelMargin">'+(p.rank===1?'领先亚军':'落后冠军')+' '+rival.name.toUpperCase()+'　'+delta+'</p>'
+  }
+  panel('finish',(race.difficulty===HELL?'地狱 · ':'')+title,result+margin+'<p class="note">'+note+(track.gp||race.format?'　·　干净超车 '+race.cleanPasses+' 次':'')+'</p>'+stats+rows.join('')+'<button id="retry" class="primary">再赛一场</button><button id="leave" class="alt">返回选车</button>',false)
   $('retry').onclick=start;$('leave').onclick=back
 }
 function press(code){
@@ -527,7 +552,7 @@ function animate(now){
       if(countdown<=0){
         setMode('race');audio.cue('go')
         if(race.format&&cmd.throttle&&launchPress<=.55){
-          burst(race.player,4.5,.8)
+          launchBoost(race.player)
           race.effect={kind:'start',at:0}
         }
       }

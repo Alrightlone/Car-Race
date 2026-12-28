@@ -518,3 +518,21 @@ body[data-view="1"]:not(.rear) #stuntHud{bottom:35.8%}
 @media(pointer:coarse){
   #stuntHud{bottom:26%}
 }
+
+/* A distinct fourth difficulty. Keep the race line and braking cues unchanged. */
+#hellBadge{display:none}
+body[data-difficulty=hell] #hellBadge{
+  display:inline-block;align-self:center;margin:.34em 0 0 .6em;letter-spacing:.09em;
+  padding:.3em .65em .33em .82em;font-size:.94em;color:#fff3e8;
+  background:linear-gradient(104deg,#ff6232 0 8%,transparent 9% 13%,#c03919eb 14% 100%);
+  clip-path:polygon(12% 0,100% 0,88% 100%,0 100%)
+}
+#raceConfig #config-difficulty button{flex:1}
+#raceConfig .inferno{color:#ff9264;border-color:#f773425e;background:#ff602408}
+#raceConfig .inferno.selected{color:#fff9f5;background:linear-gradient(118deg,#e84519,#9e2b13);border-color:#ff9056;box-shadow:0 0 1em #ff582529}
+#hellInfo{font-size:.91em;margin-left:1em;letter-spacing:.02em}
+#hellInfo,.duelMargin,body[data-difficulty=hell] #details span{color:#ff996c;font-weight:700}
+.duelMargin{margin:.6em 0}
+#leaderboard .closing{background:linear-gradient(90deg,#ba361fee,#60160cb8)}
+#leaderboard .closing small{color:#fff}
+@media(max-aspect-ratio:21/20){#hellBadge{font-size:.77em}#hellInfo{font-size:.84em;margin-left:.7em}}

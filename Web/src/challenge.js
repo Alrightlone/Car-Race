@@ -88,13 +88,16 @@ export function chooseZone(race,c){
   // Alternate attempts by lap. Some drivers prefer the safer boost lane,
   // others gamble on the jump. Traffic penalties in chooseLine still apply.
   const roll=(c.id*7+c.lap*3+Math.floor(z.s/53)+race.strategy)%10
-  if(roll>=[4,8,10][race.difficulty])return null
+  if(race.difficulty<2&&roll>=[4,8][race.difficulty])return null
   if(z.kind==='ramp'&&(roll%3===1||c.v<19))return -z.x
   return z.x
 }
 export function burst(c,power,duration){
   c.pulse=Math.max(c.pulse,duration)
   c.v=Math.min(c.top*1.14,c.v+power)
+}
+export function launchBoost(c){
+  burst(c,4.5,.8)
 }
 export function resetFlight(c){
   c.alt=c.vy=c.pitch=c.pulse=c.airTime=c.toLand=c.compression=0

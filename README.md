@@ -6,6 +6,10 @@
 
 **[霓虹夜城淘汰赛](https://alrightlone.github.io/Car-Race/?track=neon&mode=knockout&view=chase)**　·　**[星环轨道飞跃竞速](https://alrightlone.github.io/Car-Race/?track=orbit&mode=rush&view=chase)**　·　[赛制与驾驶技巧](Web/README.md#赛制与飞跃)
 
+**[地狱难度 · 霓虹夜城三圈](https://alrightlone.github.io/Car-Race/?track=neon&mode=classic&difficulty=hell&laps=3)**　·　[云谷地狱淘汰赛](https://alrightlone.github.io/Car-Race/?track=yungu&mode=knockout&difficulty=hell&laps=3)
+
+在「赛事设置 → 对手难度」选择 **地狱**。七位对手会跟车蓄能、变线反超，在淘汰门和终点前预留氮气。排名栏变红表示身后一辆车已经逼近。
+
 在车库按 **X** 切换经典竞速、飞跃竞速和淘汰赛。倒计时「1」变绿时按住油门能弹射起步。走橙色跳台，空中提示变绿时点空格或触屏漂移键，成功落地会提速并补充氮气。走青色加速带可以直接提速。淘汰赛的三道红门依次取前 6、4、2 名，最后两车决胜。
 
 在车库按 **1–7** 选车，按 **Z** 或点色块换涂装。点击赛道名或右上角齿轮，在「比赛圈数」输入 **1–999** 的整数，确认后发车。
